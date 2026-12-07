@@ -17,19 +17,38 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.*;
 
-
 /**
- *@author allan
+ * Estratégia de coleta responsável por localizar caixas de estoque que atendam
+ * às condições definidas em um pedido interpretado.
+ *
+ * <p>A estratégia avalia as condições individualmente sobre as caixas de estoque
+ * e utiliza o pallet como unidade de agrupamento para priorizar a concentração
+ * física da coleta. Quando um pallet é considerado candidato, suas caixas são
+ * exploradas para identificar aquelas que atendem à condição do pedido.</p>
+ *
+ * <p>A avaliação suporta condições lógicas {@code AND} e {@code OR}, além de
+ * expressões contendo uma única condição lógica. Os valores avaliados podem
+ * representar quantidade de pacotes, dias para vencimento e datas de produção
+ * ou validade.</p>
+ *
+ * @author Allan
  * @version 1.0
- * @implNote "Encontrar conjuntos de StockBoxes, agrupados por pallet, que atendem a uma condição, priorizando a concentração física da coleta."
+ * @implNote Encontra conjuntos de StockBoxes, agrupados por pallet, que atendem
+ * a uma condição, priorizando a concentração física da coleta.
  */
 public class ConditionStrategy implements PickingStrategy {
 
 
     /**
-     * @param order
-     * @param importStockBox
-     * @return
+     * Gera um mapa de coleta para o pedido informado utilizando a estratégia
+     * baseada em condições.
+     *
+     * @param order            pedido interpretado contendo o produto, quantidade necessária
+     *                         e expressão de condição a ser avaliada
+     * @param importPallet     serviço utilizado para acesso aos dados dos pallets
+     * @param importStockBox   serviço utilizado para acesso às caixas de estoque
+     * @return                 mapa de coleta contendo as caixas selecionadas para atender ao pedido
+     * @throws IOException     caso ocorra um erro durante a leitura dos dados de estoque
      */
     @Override
     public PickingMap generated(InterpretedOrder order,ImportPallet importPallet, ImportStockBox importStockBox) throws IOException {
@@ -38,7 +57,25 @@ public class ConditionStrategy implements PickingStrategy {
 
     }
 
-
+    /**
+     * Processa o pedido e identifica as caixas de estoque que devem compor
+     * o mapa de coleta.
+     *
+     * <p>As caixas são inicialmente ordenadas por endereço para favorecer
+     * uma análise organizada da localização física. Cada pallet é analisado
+     * apenas uma vez. Quando uma caixa atende à expressão definida no pedido,
+     * seu pallet passa a ser considerado candidato e todas as suas caixas
+     * são posteriormente avaliadas.</p>
+     *
+     * <p>A seleção é encerrada assim que a quantidade de peso líquido acumulada
+     * atingir ou ultrapassar a necessidade definida pelo pedido.</p>
+     *
+     * @param order            pedido interpretado contendo o produto e a quantidade necessária
+     * @param importPallet     serviço utilizado para acesso aos dados dos pallets
+     * @param importStockBox   serviço utilizado para carregar as caixas de estoque
+     * @return                 mapa de coleta contendo as caixas selecionadas
+     * @throws IOException     caso ocorra um erro durante a leitura dos dados de estoque
+     */
     public PickingMap processedOrder(
             InterpretedOrder order,
             ImportPallet importPallet,
@@ -91,6 +128,20 @@ public class ConditionStrategy implements PickingStrategy {
         return pickingMap;
     }
 
+
+    /**
+     * Avalia uma expressão lógica sobre uma caixa de estoque.
+     *
+     * <p>Quando a expressão utiliza {@code AND}, todas as condições precisam
+     * ser satisfeitas. Quando utiliza {@code OR}, pelo menos uma condição
+     * precisa ser satisfeita. Caso o operador lógico seja {@code null},
+     * as condições são tratadas como uma avaliação conjunta.</p>
+     *
+     * @param expression   expressão contendo as condições que devem ser avaliadas
+     * @param stockBox     caixa de estoque sobre a qual a expressão será aplicada
+     * @return             {@code true} quando a caixa atende à expressão; caso contrário,
+     *                     {@code false}
+     */
     private boolean evaluate(
             Expression expression,
             StockBox stockBox
@@ -156,7 +207,19 @@ public class ConditionStrategy implements PickingStrategy {
         return false;
     }
 
-
+    /**
+     * Avalia uma condição atômica de uma expressão sobre uma caixa de estoque.
+     *
+     * <p>O métodoo obtém o valor atual da caixa correspondente ao tipo da condição
+     * e posteriormente realiza a comparação utilizando o operador informado.</p>
+     *
+     * @param variable        tipo da informação que deve ser obtida da caixa de estoque
+     * @param stockBox        caixa de estoque que será avaliada
+     * @param operator        operador de comparação a ser utilizado
+     * @param expectedValue   valor esperado definido pela condição
+     * @return                {@code true} quando o valor atual atende à condição;
+     *                        caso contrário, {@code false}
+     */
     private boolean atomEvaluate(ConditionType variable, StockBox stockBox, ComparisonOperator operator, Object expectedValue) {
 
         Object actualValue = getValue(variable, stockBox);
@@ -164,6 +227,17 @@ public class ConditionStrategy implements PickingStrategy {
         return compare(actualValue, operator, expectedValue);
     }
 
+    /**
+     * Obtém da caixa de estoque o valor correspondente ao tipo de condição.
+     *
+     * <p>Os tipos suportados são quantidade de pacotes ({@code PAC}),
+     * dias para vencimento ({@code DIAS}), data de produção ({@code PRO})
+     * e data de validade ({@code VAL}).</p>
+     *
+     * @param variable   tipo de condição que determina qual atributo será consultado
+     * @param stockBox   caixa de estoque da qual o valor será obtido
+     * @return           valor atual correspondente ao tipo de condição informado
+     */
     private Object getValue(ConditionType variable, StockBox stockBox) {
 
         return switch (variable) {
@@ -175,6 +249,20 @@ public class ConditionStrategy implements PickingStrategy {
         };
     }
 
+    /**
+     * Compara um valor atual com um valor esperado utilizando o operador
+     * de comparação informado.
+     *
+     * <p>Para valores do tipo {@link LocalDate}, as comparações são realizadas
+     * utilizando os métodos específicos da classe. Para valores inteiros,
+     * são utilizadas as operações numéricas correspondentes.</p>
+     *
+     * @param actual     valor atual obtido da caixa de estoque
+     * @param operator   operador que define como a comparação deve ser realizada
+     * @param expected   valor esperado definido na condição
+     * @return           {@code true} quando a comparação é satisfeita; caso contrário,
+     *                   {@code false}
+     */
     private boolean compare(
             Object actual,
             ComparisonOperator operator,
