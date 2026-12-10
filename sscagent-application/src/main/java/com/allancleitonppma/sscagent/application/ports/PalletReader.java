@@ -9,4 +9,6 @@ public interface PalletReader {
     Pallet palletLoad(String idPallet) throws IOException;
 
     List<Pallet> palletLoadAll(String code) throws IOException;
+
+    List<Pallet> palletLoadAll() throws IOException;
 }

@@ -115,7 +115,8 @@ public class ExcelLoaderPallet implements PalletReader {
                     continue;
                 }
 
-                if( codepalle.replace(".", "").replace(",00", "").equals(code)) {
+                //if( codepalle.replace(".", "").replace(",00", "").equals(code)) {
+                if( code == null || codepalle.replace(".", "").replace(",00", "").equals(code)) {
                     PalletDto palletDto = new PalletDto(
                             getString(row.getCell(0)),
                             getString(row.getCell(1)),
@@ -172,7 +173,13 @@ public class ExcelLoaderPallet implements PalletReader {
                 .toList();
     }
 
-
+    @Override
+    public List<Pallet> palletLoadAll() throws IOException {
+        return loadAll(null)
+                .stream()
+                .map(this::mapPallet)
+                .toList();
+    }
 
     /*
      * Normaliza um código vindo da planilha ou da chamada para a forma

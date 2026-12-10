@@ -1,5 +1,6 @@
 import com.allancleitonppma.sscagent.application.pickingStrategies.ConditionStrategy;
 import com.allancleitonppma.sscagent.application.pickingStrategies.StandardStrategy;
+import com.allancleitonppma.sscagent.application.pickingStrategies.WholesaleStrategy;
 import com.allancleitonppma.sscagent.application.services.InterpretationEngine;
 import com.allancleitonppma.sscagent.application.usecase.ImportPallet;
 import com.allancleitonppma.sscagent.application.usecase.ImportStockBox;
@@ -27,7 +28,7 @@ class ConditionStrategyTest {
         OrderPreview order = new OrderPreview(
                 UUID.randomUUID(),
                 "5015",
-                100,
+                8000,
                 "pac = 8",
                 "123456",
                 null
@@ -44,7 +45,9 @@ class ConditionStrategyTest {
 
         //importStockBox.StockBoxLoadAll("6005").forEach(IO::println);
 
-        PickingMap map = new StandardStrategy().generated(result, importPallet, importStockBox);
+        WholesaleStrategy wholesaleStrategy = new WholesaleStrategy(importPallet.occupiedAddresses());
+
+        PickingMap map = wholesaleStrategy.generated(result, importPallet, importStockBox);
         //PickingMap map = new ConditionStrategy().generated(result, importPallet, importStockBox);
 
 
