@@ -16,4 +16,12 @@ public class CandidateStock {
     }
 
     public CandidateStock(){}
+
+    public List<Pallet> getPalletList() {
+        return palletList;
+    }
+
+    public List<StockBox> getStockBoxes() {
+        return stockBoxes;
+    }
 }

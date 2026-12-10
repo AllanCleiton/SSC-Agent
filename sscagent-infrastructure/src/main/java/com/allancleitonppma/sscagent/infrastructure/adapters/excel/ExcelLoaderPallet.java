@@ -1,7 +1,6 @@
 package com.allancleitonppma.sscagent.infrastructure.adapters.excel;
 
 import com.allancleitonppma.sscagent.application.ports.PalletReader;
-import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Address;
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 import com.allancleitonppma.sscagent.infrastructure.Utils.DefaultAddressParser;
 import com.allancleitonppma.sscagent.infrastructure.config.AddressProfileLoader;
@@ -14,6 +13,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -115,7 +115,7 @@ public class ExcelLoaderPallet implements PalletReader {
                     continue;
                 }
 
-                if(codepalle.equals(code)) {
+                if( codepalle.replace(".", "").replace(",00", "").equals(code)) {
                     PalletDto palletDto = new PalletDto(
                             getString(row.getCell(0)),
                             getString(row.getCell(1)),
@@ -151,6 +151,8 @@ public class ExcelLoaderPallet implements PalletReader {
         pallet.setStatus(palletDto.situacao);
         pallet.setProductCode(palletDto.apontamento);
         pallet.setProductDescription(palletDto.produto);
+        pallet.setExpectedBoxCount(palletDto.totalCaixas);
+        pallet.setDaysToExpire(palletDto.diasAVencer);
         pallet.setAddress( addressParser.parse(palletDto.local));  //<- tem que consertar aqui.
         pallet.setSankhyaId(IdIntegration.getIntegrationIds().get(palletDto.apontamento));
 
@@ -170,4 +172,41 @@ public class ExcelLoaderPallet implements PalletReader {
                 .toList();
     }
 
+
+
+    /*
+     * Normaliza um código vindo da planilha ou da chamada para a forma
+     * canônica, para a comparação não depender de como o número foi
+     * formatado:
+     *  - "11.046,00" (pt-BR, como o getString formata célula numérica)
+     *    vira "11046";
+     *  - "346.925,00" vira "346925";
+     *  - "11046.0" e " 11046 " viram "11046";
+     *  - valor com decimal de verdade ("1.234.567,89") vira
+     *    "1234567.89", sem separador de milhar e sem zeros à toa;
+     *  - texto que não é número (ex.: código com letras) só perde os
+     *    espaços das pontas; vazio continua vazio.
+     */
+    private static String normalize(String value) {
+        if (value == null) {
+            return "";
+        }
+        String normalized = value.trim();
+        String canonico;
+        if (normalized.matches("-?\\d{1,3}(\\.\\d{3})+(,\\d+)?")
+                || normalized.matches("-?\\d+,\\d+")) {
+            // Número em pt-BR: '.' é milhar e ',' é o decimal.
+            canonico = normalized.replace(".", "").replace(',', '.');
+        } else if (normalized.matches("-?\\d+(\\.\\d+)?")) {
+            // Número simples: "11046" ou "11046.0".
+            canonico = normalized;
+        } else {
+            return normalized;
+        }
+        double numero = Double.parseDouble(canonico);
+        if (numero == Math.rint(numero) && Math.abs(numero) < 1e15) {
+            return String.valueOf((long) numero);
+        }
+        return new BigDecimal(canonico).stripTrailingZeros().toPlainString();
+    }
 }

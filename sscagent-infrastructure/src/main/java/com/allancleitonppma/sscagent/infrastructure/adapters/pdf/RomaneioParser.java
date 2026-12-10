@@ -47,7 +47,9 @@ public class RomaneioParser {
     private static final float X_TOLERANCE = 3.0f;
 
     private static final float PRODUCT_CODE_X = 14f;
+    private static final float ETIQUETTE_CODE_X = 254.6f;
     private static final float LOADED_QUANTITY_X = 440f;
+    private static final float LOADED_QUANTITY_X_TOLERANCE = 6f;
 
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -279,6 +281,12 @@ public class RomaneioParser {
             item.productCode =
                     Long.parseLong(codeElement.text());
 
+            item.etiquetteCode = findOptionalNumericValue(
+                    elements,
+                    codeElement,
+                    ETIQUETTE_CODE_X
+            );
+
             for (PdfTextElement quantityElement : elements) {
 
                 if (Math.abs(
@@ -286,7 +294,7 @@ public class RomaneioParser {
                 ) <= Y_TOLERANCE
                         && Math.abs(
                         quantityElement.x() - LOADED_QUANTITY_X
-                ) <= X_TOLERANCE) {
+                ) <= LOADED_QUANTITY_X_TOLERANCE) {
 
                     item.quantity =
                             Double.parseDouble(
@@ -298,10 +306,39 @@ public class RomaneioParser {
                 }
             }
 
+            if (item.quantity == null) {
+                throw new IllegalStateException(
+                        "Quantidade carregada não encontrada para o produto "
+                                + item.productCode + " no romaneio."
+                );
+            }
+
             items.add(item);
         }
 
         return items;
+    }
+
+    /**
+     * Lê o Cod. Etiq. na mesma linha do produto. A célula é opcional:
+     * quando estiver vazia no PDF, o campo permanece null.
+     */
+    private String findOptionalNumericValue(
+            List<PdfTextElement> elements,
+            PdfTextElement rowElement,
+            float expectedX
+    ) {
+        return elements.stream()
+                .filter(element ->
+                        Math.abs(element.y() - rowElement.y()) <= Y_TOLERANCE
+                )
+                .filter(element ->
+                        Math.abs(element.x() - expectedX) <= X_TOLERANCE
+                )
+                .map(PdfTextElement::text)
+                .filter(value -> value.matches("\\d+"))
+                .findFirst()
+                .orElse(null);
     }
 
     private boolean isProductCode(PdfTextElement element) {

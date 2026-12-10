@@ -1,10 +1,14 @@
 import com.allancleitonppma.sscagent.application.pickingStrategies.ConditionStrategy;
+import com.allancleitonppma.sscagent.application.pickingStrategies.StandardStrategy;
 import com.allancleitonppma.sscagent.application.services.InterpretationEngine;
+import com.allancleitonppma.sscagent.application.usecase.ImportPallet;
 import com.allancleitonppma.sscagent.application.usecase.ImportStockBox;
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderPreview;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
+import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
+import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderStockBox;
 import org.junit.jupiter.api.Test;
 
@@ -22,14 +26,14 @@ class ConditionStrategyTest {
         // preparar Order + Infrastructure
         OrderPreview order = new OrderPreview(
                 UUID.randomUUID(),
-                "11070",
+                "5015",
                 100,
-                "DIAS = 8",
+                "pac = 8",
                 "123456",
                 null
         );
         ImportStockBox importStockBox = new ImportStockBox(new ExcelLoaderStockBox(Path.of("C:\\Users\\allan\\Documents\\MyWorkspace\\SSCAgent\\SSCAGENT\\sscagent-desktop\\src\\main\\resources\\Data\\StockBox.xls")));
-
+        ImportPallet importPallet = new ImportPallet(new ExcelLoaderPallet(Path.of("C:\\Users\\allan\\Documents\\MyWorkspace\\SSCAgent\\SSCAGENT\\sscagent-desktop\\src\\main\\resources\\Data\\Pallet.xls")));
         //Instanciando um InterpretationEngine, para a posteriore interpretar a order
         InterpretationEngine engine =  new InterpretationEngine();
 
@@ -37,18 +41,25 @@ class ConditionStrategyTest {
         InterpretedOrder result =  engine.interpret(order);
 
 
+
         //importStockBox.StockBoxLoadAll("6005").forEach(IO::println);
 
-        PickingMap map = new ConditionStrategy().generated(result, null, importStockBox);
+        PickingMap map = new StandardStrategy().generated(result, importPallet, importStockBox);
+        //PickingMap map = new ConditionStrategy().generated(result, importPallet, importStockBox);
 
 
         System.out.println("Mapa: " + map.getId()+"\n");
         System.out.println("Ordem de carga: \n" + result + "\n");
 
-        for(StockBox box: map.getBoxes()){
-            System.out.println(box);
+        for(Pallet pallet: map.getPallets()){
+            System.out.println(pallet);
             System.out.println();
         }
+
+        /*for(StockBox box: map.getBoxes()){
+            System.out.println(box);
+            System.out.println();
+        }*/
 
         assertTrue(true);
     }

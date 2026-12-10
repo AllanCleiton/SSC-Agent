@@ -27,6 +27,7 @@ public class ConsolidateSalesLoad {
                 orderPreview.setOrder(String.valueOf(order.orderId));
                 orderPreview.setInstruction(String.valueOf(order.loadingInstruction));
                 orderPreview.setProduct(String.valueOf(itemOrder.productCode));
+                orderPreview.setEtiquetteCode(itemOrder.etiquetteCode);
                 orderPreview.setNeed(itemOrder.quantity);
                 orderPreview.setCondition(String.valueOf(itemOrder.condition));
 
@@ -52,6 +53,7 @@ public class ConsolidateSalesLoad {
 
             ConsolidationKey key = new ConsolidationKey(
                     preview.getProduct(),
+                    preview.getEtiquetteCode(),
                     preview.getCondition(),
                     preview.getInstruction()
             );
@@ -68,6 +70,7 @@ public class ConsolidateSalesLoad {
                         preview.getOrder(),
                         preview.getInstruction()
                 );
+                result.setEtiquetteCode(preview.getEtiquetteCode());
 
                 result.getConsolidateOrders().add(preview.getOrder());
 
@@ -94,6 +97,7 @@ public class ConsolidateSalesLoad {
 
     private record ConsolidationKey(
             String product,
+            String etiquetteCode,
             String condition,
             String instruction
     ) {}

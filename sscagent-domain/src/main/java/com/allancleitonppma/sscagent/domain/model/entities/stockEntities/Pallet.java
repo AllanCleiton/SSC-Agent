@@ -14,9 +14,10 @@ public class Pallet
     String status;
     Address address;
     int expectedBoxCount;
+    int daysToExpire;
     List<StockBox> boxes = new ArrayList<>();
 
-    public Pallet(String palletID, String productDescription, String productCode, String sankhyaId, String status, Address address, int expectedBoxCount) {
+    public Pallet(String palletID, String productDescription, String productCode, String sankhyaId, String status, Address address, int expectedBoxCount, int daysToExpire) {
         this.palletID = palletID;
         ProductDescription = productDescription;
         this.productCode = productCode;
@@ -24,6 +25,7 @@ public class Pallet
         this.status = status;
         this.address = address;
         this.expectedBoxCount = expectedBoxCount;
+        this.daysToExpire = daysToExpire;
     }
     public Pallet(){
 
@@ -89,4 +91,27 @@ public class Pallet
         return boxes;
     }
 
+    public int getDaysToExpire() {
+        return daysToExpire;
+    }
+
+    public void setDaysToExpire(int daysToExpire) {
+        this.daysToExpire = daysToExpire;
+    }
+
+
+    @Override
+    public String toString() {
+        return "{\n" +
+                "  \"palletID\": \"" + palletID + "\",\n" +
+                "  \"ProductDescription\": \"" + ProductDescription + "\",\n" +
+                "  \"productCode\": \"" + productCode + "\",\n" +
+                "  \"SankhyaId\": \"" + SankhyaId + "\",\n" +
+                "  \"status\": \"" + status + "\",\n" +
+                "  \"address\": \"" + address + "\",\n" +
+                "  \"expectedBoxCount\": " + expectedBoxCount + ",\n" +
+                "  \"daysToExpire\": " + daysToExpire + ",\n" +
+                "  \"boxes\": " + boxes + "\n" +
+                "}";
+    }
 }

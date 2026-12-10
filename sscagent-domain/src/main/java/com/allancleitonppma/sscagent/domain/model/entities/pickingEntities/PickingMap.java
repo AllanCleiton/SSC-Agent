@@ -1,7 +1,6 @@
 package com.allancleitonppma.sscagent.domain.model.entities.pickingEntities;
 
 import com.allancleitonppma.sscagent.domain.model.entities.mapResultEntities.PickingLine;
-import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.Order;
 import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 
@@ -18,6 +17,13 @@ public class PickingMap {
     private Integer quantityToRemove;
     private boolean orderSatisfied;
     private Double deficit;
+
+    /**
+     * Caixas pedidas, já convertidas do need em kg pela estratégia
+     * (need / peso líquido de uma caixa de referência). Fica {@code null}
+     * quando não foi possível converter, por falta de caixa de referência.
+     */
+    private Integer requestedBoxes;
 
     private PickingLine pickingLine;
 
@@ -41,8 +47,16 @@ public class PickingMap {
         return palletToRemoveBoxes;
     }
 
+    public void setPalletToRemoveBoxes(Pallet palletToRemoveBoxes) {
+        this.palletToRemoveBoxes = palletToRemoveBoxes;
+    }
+
     public Integer getQuantityToRemove() {
         return quantityToRemove;
+    }
+
+    public void setQuantityToRemove(Integer quantityToRemove) {
+        this.quantityToRemove = quantityToRemove;
     }
 
     public PickingLine getPickingLine() {
@@ -65,30 +79,55 @@ public class PickingMap {
         this.orderSatisfied = orderSatisfied;
     }
 
-    public boolean orderSatisfied(){
-        double necessity = 0.0;
-        double howMuchIHave = 0.0;
+    public Integer getRequestedBoxes() {
+        return requestedBoxes;
+    }
 
-        for (InterpretedOrder order:  orders){
-            necessity += order.getNeed();
+    public void setRequestedBoxes(Integer requestedBoxes) {
+        this.requestedBoxes = requestedBoxes;
+    }
+
+    /**
+     * Caixas planejadas neste mapa: soma das caixas dos paletes pegos,
+     * contando do palete parcial só o {@code quantityToRemove}. Derivado
+     * dos paletes do mapa, sem depender da lista de caixas.
+     */
+    public int getPlannedBoxes() {
+        int plannedBoxes = 0;
+        for (Pallet pallet : pallets) {
+            plannedBoxes += pallet.getExpectedBoxCount();
+        }
+        if (palletToRemoveBoxes != null && quantityToRemove != null) {
+            plannedBoxes -= palletToRemoveBoxes.getExpectedBoxCount() - quantityToRemove;
+        }
+        return plannedBoxes;
+    }
+
+    /**
+     * No modelo por caixas, o pedido está satisfeito quando as caixas
+     * planejadas cobrem as caixas pedidas, e o deficit sai em quantidade
+     * de caixas. Sem caixas pedidas ({@code requestedBoxes == null}, falta
+     * de caixa de referência para converter), não dá para afirmar que o
+     * pedido foi atendido: {@code orderSatisfied=false} e
+     * {@code deficit=null}.
+     */
+    public boolean orderSatisfied() {
+        if (requestedBoxes == null) {
+            orderSatisfied = false;
+            deficit = null;
+            return false;
         }
 
-        if( !boxes.isEmpty()){
-            for (StockBox box: boxes){
-                howMuchIHave += box.getNetWeight();
-            }
-        }
+        int plannedBoxes = getPlannedBoxes();
 
-
-        if (howMuchIHave >= necessity){
+        if (plannedBoxes >= requestedBoxes) {
             orderSatisfied = true;
+            deficit = null;
             return true;
         }
 
-        deficit = necessity - howMuchIHave;
-
+        deficit = (double) (requestedBoxes - plannedBoxes);
         orderSatisfied = false;
-
         return false;
     }
 }

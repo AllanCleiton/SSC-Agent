@@ -10,7 +10,7 @@ public class PalletDto {
     public String situacao;
     public String local;
     public Integer pacotes;
-    public Integer duasAVencer;
+    public Integer diasAVencer;
 
 
     public PalletDto(String etiquetaPalet, String produto, String apontamento, Double totalLiquido, Integer totalCaixas, String situacao, String local, Integer pacotes, Integer duasAVencer) {
@@ -22,6 +22,6 @@ public class PalletDto {
         this.situacao = situacao;
         this.local = local;
         this.pacotes = pacotes;
-        this.duasAVencer = duasAVencer;
+        this.diasAVencer = duasAVencer;
     }
 }

@@ -72,11 +72,15 @@ public class ExcelManipulation {
 
         String valor = getString(cell);
 
-        if (valor.isBlank()) {
+        if (valor == null || valor.isBlank()) {
             return null;
         }
 
-        return Double.valueOf(valor.replace(",", "."));
+        valor = valor.trim()
+                .replace(".", "")
+                .replace(",", ".");
+
+        return Double.valueOf(valor);
     }
 
     public static LocalDate getData(Cell cell) {

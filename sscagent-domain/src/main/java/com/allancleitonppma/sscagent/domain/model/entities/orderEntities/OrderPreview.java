@@ -7,6 +7,7 @@ import java.util.UUID;
 public class OrderPreview {
     private UUID id;
     private  String product;
+    private String etiquetteCode;
     private double need;
     private  String condition;
     private String order;
@@ -34,6 +35,14 @@ public class OrderPreview {
 
     public String getProduct() {
         return product;
+    }
+
+    public String getEtiquetteCode() {
+        return etiquetteCode;
+    }
+
+    public void setEtiquetteCode(String etiquetteCode) {
+        this.etiquetteCode = etiquetteCode;
     }
 
     public double getNeed() {
