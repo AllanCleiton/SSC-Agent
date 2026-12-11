@@ -1,5 +1,6 @@
 package com.allancleitonppma.sscagent.application.pickingStrategies;
 
+import com.allancleitonppma.sscagent.application.config.PickingConfig;
 import com.allancleitonppma.sscagent.application.usecase.ImportPallet;
 import com.allancleitonppma.sscagent.application.usecase.ImportStockBox;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
@@ -14,30 +15,31 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 /**
  * Estratégia PADRÃO para pedidos de varejo (sem condition), no modelo por
  * quantidade de caixas.
- *
+ * <p>
  * A necessidade do pedido chega em kg e é convertida uma única vez para
  * caixas pedidas, usando o peso líquido de uma caixa de referência do
  * produto: {@code caixasPedidas = round(need / pesoCaixaReferencia)}.
  * Depois da conversão, esta estratégia só enxerga palete — nunca as caixas
  * do palete. Quem coleta caixas específicas é a ConditionStrategy.
- *
+ * <p>
  * Dados usados de cada palete, todos em nível de palete:
  * {@code expectedBoxCount} (quantidade de caixas), {@code daysToExpire}
  * (Dias a Vencer da planilha Pallet) e o peso de acesso do endereço
  * (facilidade). As caixas dos paletes não são carregadas e
  * {@code map.boxes} fica vazio; o deficit do mapa é em caixas.
- *
+ * <p>
  * Ordenação PADRÃO: facilidade de acesso primeiro (menor peso), dentro da
  * mesma facilidade o palete mais velho (menor Dias a Vencer) e, no empate,
  * o palete com menos caixas. Facilidade sempre vence: esgota o palete mais
  * fácil antes de ir para o próximo. O palete parcial é simplesmente o
  * último onde a coleta parar.
- *
+ * <p>
  * Esta estratégia apenas planeja a coleta e monta o {@link PickingMap},
  * sem marcar caixas nem alterar o estoque. A baixa é responsabilidade de
  * outra parte do sistema, depois da confirmação do mapa. Também não lê o
@@ -45,18 +47,31 @@ import java.util.Set;
  */
 public class StandardStrategy implements PickingStrategy {
 
+    /** Regras de picking, carregadas do picking-config.json. Obrigatória:
+     *  nenhum número de regra vive embutido nesta classe. */
+    private final PickingConfig config;
+
     private final String lastVisitedPalletId;
 
     /**
+     * @param config configuração das regras (PickingConfig), carregada do
+     *               arquivo — não pode ser null; sem config a estratégia
+     *               nem é criada
      * @param lastVisitedPalletId ID do último palete visitado para o produto;
      *                            {@code null} quando ainda não houve coleta
      */
-    public StandardStrategy(String lastVisitedPalletId) {
+    public StandardStrategy(PickingConfig config, String lastVisitedPalletId) {
+        this.config = Objects.requireNonNull(config,
+                "PickingConfig é obrigatória — carregar do picking-config.json");
         this.lastVisitedPalletId = lastVisitedPalletId;
     }
 
-    public StandardStrategy() {
-        this(null);
+    /**
+     * Sem último palete visitado (primeira coleta do produto).
+     * Equivale a {@code StandardStrategy(config, null)}.
+     */
+    public StandardStrategy(PickingConfig config) {
+        this(config, null);
     }
 
     @Override
@@ -90,7 +105,9 @@ public class StandardStrategy implements PickingStrategy {
         long productionDays = ChronoUnit.DAYS.between(
                 referenceBox.getProductionDate(),
                 referenceBox.getExpirationDate());
-        long minimumDays = productionDays / 3;
+        // Validade mínima de varejo, da PickingConfig (1/3 dos Dias Prod
+        // com a config atual). Dias Prod é no máximo 365, cabe em int.
+        long minimumDays = config.retailMinValidityDays((int) productionDays);
 
         map.setRequestedBoxes(requestedBoxes);
 
@@ -174,7 +191,7 @@ public class StandardStrategy implements PickingStrategy {
     /**
      * Carrega os paletes do produto (chave Sankhya) e filtra em nível de
      * palete: endereço válido, quantidade de caixas positiva e validade
-     * mínima de varejo (Dias a Vencer do palete >= floor(Dias Prod / 3)).
+     * mínima de varejo (Dias a Vencer do palete >= mínimo da PickingConfig).
      * O último palete visitado sai da lista para não ser pego duas vezes.
      */
     private List<Pallet> eligiblePallets(

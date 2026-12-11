@@ -1,5 +1,6 @@
 package com.allancleitonppma.sscagent.application.pickingStrategies;
 
+import com.allancleitonppma.sscagent.application.config.PickingConfig;
 import com.allancleitonppma.sscagent.application.usecase.ImportPallet;
 import com.allancleitonppma.sscagent.application.usecase.ImportStockBox;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
@@ -18,6 +19,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -41,8 +43,8 @@ import java.util.regex.Pattern;
  * <p>Regras de seleção:</p>
  * <ol>
  *   <li>Validade mínima de atacado: Dias a Vencer do palete maior ou igual
- *       a {@code floor(2 * Dias Prod / 3)}. Os Dias Prod vêm da caixa de
- *       referência (fabricação até validade).</li>
+ *       ao mínimo da PickingConfig (2/3 dos Dias Prod com a config atual).
+ *       Os Dias Prod vêm da caixa de referência (fabricação até validade).</li>
  *   <li>Rua e posição são extraídas de {@code address.original}, no formato
  *       {@code CAMnnRnnAnnX} (ex.: {@code CAM02R11A03C} = câmara 02, rua 11,
  *       nível 3, profundidade C). Palete com endereço fora desse formato
@@ -52,21 +54,23 @@ import java.util.regex.Pattern;
  *       a menor câmara/rua. Esta definição da rua base é a interpretação
  *       vinda do módulo Java.</li>
  *   <li>O plano prioriza: paletes da rua base; depois paletes de outras
- *       ruas pelo menos 16% mais velhos que o mais velho da rua base
- *       ({@code daysToExpire <= floor(0,84 * diasMaisVelhoBase)}); depois
+ *       ruas pelo menos {@code streetChangePercent} mais velhos que o mais
+ *       velho da rua base (16% com a config atual, ou seja,
+ *       {@code daysToExpire <= floor(0,84 * diasMaisVelhoBase)}); depois
  *       os demais. Dentro de cada grupo, mais velho primeiro e, no empate,
  *       menos caixas. O plano inicial é o prefixo dessa ordem até cobrir
  *       as caixas pedidas.</li>
- *   <li>Regra dos 7: antes de confirmar um palete, conta quantos paletes
- *       ocupam as posições bloqueadoras da mesma rua. Para alvo {@code NA},
+ *   <li>Regra de movimentação (regra dos 7 com a config atual): antes de
+ *       confirmar um palete, conta quantos paletes ocupam as posições
+ *       bloqueadoras da mesma rua. Para alvo {@code NA},
  *       nenhuma; {@code NB}, posições {@code 1A..NA}; {@code NC}, posições
  *       {@code 1A..NA} e {@code 1B..NB}. Não contam paletes já selecionados
- *       nem membros do plano inicial. Custo maior ou igual a 7 descarta o
- *       candidato por enquanto; descartados são retestados após cada
- *       coleta confirmada, porque bloqueadores selecionados saem da rua.
- *       Se nenhum candidato restante passar, o restante cai para a ordem
- *       PADRÃO (facilidade, mais velho, menos caixas), interpretação vinda
- *       do módulo Java.</li>
+ *       nem membros do plano inicial. Custo maior ou igual a
+ *       {@code maxMovement} descarta o candidato por enquanto; descartados
+ *       são retestados após cada coleta confirmada, porque bloqueadores
+ *       selecionados saem da rua. Se nenhum candidato restante passar, o
+ *       restante cai para a ordem PADRÃO (facilidade, mais velho, menos
+ *       caixas), interpretação vinda do módulo Java.</li>
  *   <li>O palete parcial é o mais novo entre os pegos: os demais entram
  *       inteiros e o mais novo fornece só as caixas que faltam. Se os
  *       demais já cobrirem o pedido sem o mais novo, ele sai da seleção e
@@ -74,7 +78,7 @@ import java.util.regex.Pattern;
  *       último na ordem do plano.</li>
  * </ol>
  *
- * <p><b>Requisito da regra dos 7:</b> bloqueador conta independente do
+ * <p><b>Requisito da regra de movimentação:</b> bloqueador conta independente do
  * produto. Como esta estratégia só carrega paletes do produto, pela chave
  * Sankhya, a ocupação completa da rua vem de fora, pelo construtor: o
  * conjunto de endereços ocupados ({@code CAMnnRnnAnnX}, só posições com
@@ -102,7 +106,14 @@ public class WholesaleStrategy implements PickingStrategy {
      */
     private final Set<String> occupiedAddresses;
 
+    /** Regras de picking, carregadas do picking-config.json. Obrigatória:
+     *  nenhum número de regra vive embutido nesta classe. */
+    private final PickingConfig config;
+
     /**
+     * @param config configuração das regras (PickingConfig), carregada do
+     *               arquivo — não pode ser null; sem config a estratégia
+     *               nem é criada
      * @param occupiedAddresses endereços ocupados no formato original
      *                          ({@code CAMnnRnnAnnX}), só posições com
      *                          palete com caixas (Total Caixas &gt; 0),
@@ -110,12 +121,10 @@ public class WholesaleStrategy implements PickingStrategy {
      *                          planilha Pallet inteira; {@code null} ou
      *                          vazio significa sem ocupação externa
      */
-    public WholesaleStrategy(Set<String> occupiedAddresses) {
+    public WholesaleStrategy(PickingConfig config, Set<String> occupiedAddresses) {
+        this.config = Objects.requireNonNull(config,
+                "PickingConfig é obrigatória — carregar do picking-config.json");
         this.occupiedAddresses = normalizeOccupiedAddresses(occupiedAddresses);
-    }
-
-    public WholesaleStrategy() {
-        this(Set.of());
     }
 
     @Override
@@ -149,7 +158,9 @@ public class WholesaleStrategy implements PickingStrategy {
         long productionDays = ChronoUnit.DAYS.between(
                 referenceBox.getProductionDate(),
                 referenceBox.getExpirationDate());
-        long minimumDays = (2 * productionDays) / 3;
+        // Validade mínima de atacado, da PickingConfig (2/3 dos Dias Prod
+        // com a config atual). Dias Prod é no máximo 365, cabe em int.
+        long minimumDays = config.wholesaleMinValidityDays((int) productionDays);
 
         map.setRequestedBoxes(requestedBoxes);
 
@@ -254,7 +265,7 @@ public class WholesaleStrategy implements PickingStrategy {
     /**
      * Filtra os candidatos em nível de palete: endereço válido e parseável,
      * quantidade de caixas positiva e validade mínima de atacado
-     * (Dias a Vencer >= floor(2 * Dias Prod / 3)).
+     * (Dias a Vencer >= mínimo da PickingConfig).
      */
     private List<Candidate> eligibleCandidates(
             List<Pallet> loadedPallets,
@@ -278,10 +289,10 @@ public class WholesaleStrategy implements PickingStrategy {
     }
 
     /**
-     * Monta a ordem do plano: rua base, outras ruas 16% mais velhas que o
-     * mais velho da base e demais ruas. Dentro de cada grupo, mais velho
-     * primeiro; no empate, menos caixas; depois endereço/ID só para a
-     * ordem ficar determinística.
+     * Monta a ordem do plano: rua base, outras ruas streetChangePercent mais
+     * velhas que o mais velho da base e demais ruas. Dentro de cada grupo,
+     * mais velho primeiro; no empate, menos caixas; depois endereço/ID só
+     * para a ordem ficar determinística.
      */
     private List<Candidate> planOrder(List<Candidate> eligible) {
         Map<StreetKey, Integer> boxesByStreet = new HashMap<>();
@@ -312,7 +323,11 @@ public class WholesaleStrategy implements PickingStrategy {
                         baseOldestDays, candidate.pallet.getDaysToExpire());
             }
         }
-        long sixteenPercentLimit = Math.floorDiv(84L * baseOldestDays, 100L);
+        // Limite da troca de rua, da PickingConfig: palete de outra rua só
+        // entra se for pelo menos streetChangePercent mais velho que o mais
+        // velho da rua base (16% com a config atual -> 84% dos dias).
+        long sixteenPercentLimit = Math.floorDiv(
+                (100L - config.getStreetChangePercent()) * baseOldestDays, 100L);
 
         List<Candidate> base = new ArrayList<>();
         List<Candidate> sixteenPercentOlder = new ArrayList<>();
@@ -386,7 +401,10 @@ public class WholesaleStrategy implements PickingStrategy {
                 }
                 int cost = movementCost(
                         candidate, productOccupiedPositions, excludedAddresses);
-                if (cost >= 7) {
+                // Regra de movimentação, da PickingConfig (menos que
+                // maxMovement, 7 com a config atual): custo maior ou igual
+                // descarta o palete e testa o próximo.
+                if (cost >= config.getMaxMovement()) {
                     continue;
                 }
                 selected.add(candidate);
@@ -651,4 +669,3 @@ public class WholesaleStrategy implements PickingStrategy {
         }
     }
 }
-

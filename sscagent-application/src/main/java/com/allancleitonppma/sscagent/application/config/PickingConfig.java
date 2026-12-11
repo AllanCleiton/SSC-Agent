@@ -212,8 +212,8 @@ public final class PickingConfig {
      * Falha com mensagem clara se o recurso não estiver empacotado.
      */
     public static PickingConfig loadDefault() throws IOException {
-        InputStream in = PickingConfig.class.getClassLoader()
-                .getResourceAsStream(DEFAULT_RESOURCE);
+        InputStream in = PickingConfig.class.getResourceAsStream("/" + DEFAULT_RESOURCE);
+
         if (in == null) {
             throw new IOException(
                     "Configuração embutida não encontrada no classpath: " + DEFAULT_RESOURCE
