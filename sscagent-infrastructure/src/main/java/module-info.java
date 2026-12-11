@@ -14,7 +14,6 @@ module sscagent.infrastructure {
     exports com.allancleitonppma.sscagent.infrastructure.adapters.excel;
     exports com.allancleitonppma.sscagent.infrastructure.export;
 
-
     opens com.allancleitonppma.sscagent.infrastructure.dto
             to tools.jackson.databind;
     exports com.allancleitonppma.sscagent.infrastructure.adapters.pdf;
