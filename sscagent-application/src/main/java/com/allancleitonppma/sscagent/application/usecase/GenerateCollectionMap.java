@@ -1,81 +1,282 @@
 package com.allancleitonppma.sscagent.application.usecase;
 
-    /*GenerateCollectionMap
-        │
-        ▼
-   escolhe estratégia
-        │
- ┌──────┼──────────────┐
- ▼      ▼              ▼
-Pedido Cliente      Perfil
- │       │              │
- ▼       ▼              ▼
-Strategy Strategy    Strategy
-                    │
-                    ▼
-              algoritmo perfil*/
-
+import com.allancleitonppma.sscagent.application.config.PickingConfig;
+import com.allancleitonppma.sscagent.application.pickingStrategies.CollectionProfile;
+import com.allancleitonppma.sscagent.application.pickingStrategies.ConditionStrategy;
+import com.allancleitonppma.sscagent.application.pickingStrategies.PickingStrategy;
+import com.allancleitonppma.sscagent.application.pickingStrategies.StandardStrategy;
+import com.allancleitonppma.sscagent.application.pickingStrategies.UserProfileStrategy;
+import com.allancleitonppma.sscagent.application.pickingStrategies.WholesaleStrategy;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
+import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
+import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
+/**
+ * Orquestrador: recebe a lista de pedidos consolidados, escolhe a
+ * estratégia de cada pedido e gera um PickingMap por pedido.
+ *
+ * <p>Fluxo (ordem confirmada pelo Allan em 13/12/2026):</p>
+ * <ol>
+ *   <li>pedido tem condição de envio (expressão)? primeiro pergunta se
+ *       algum perfil de coleta casa com o pedido
+ *       ({@link UserProfileStrategy#matchingProfile}); casou (gatilho +
+ *       quantidade de atacado pela regra do perfil, ou perfil modo
+ *       "sempre") -&gt; UserProfileStrategy; não casou -&gt;
+ *       ConditionStrategy, sem alteração nela — a decisão é do
+ *       orquestrador, não dela;</li>
+ *   <li>sem condição: cliente tem condição por categoria? -&gt;
+ *       ClientStrategy (futura, gancho {@link #resolveClientStrategy});</li>
+ *   <li>produto tem perfil modo "sempre"? -&gt; UserProfileStrategy;</li>
+ *   <li>nenhum dos anteriores -&gt; atacado ou varejo pela
+ *       {@link PickingConfig} global
+ *       ({@code config.isWholesale(caixas, estoque)}):
+ *       atacado -&gt; WholesaleStrategy (sem último palete);
+ *       varejo -&gt; StandardStrategy (com o último palete do produto).</li>
+ * </ol>
+ *
+ * <p>Sem perfis (lista vazia), o comportamento é idêntico ao fluxo sem
+ * perfil: condição -&gt; ConditionStrategy, resto -&gt; atacado/varejo.</p>
+ *
+ * <p>Quem carrega os perfis do JSON é quem chama o orquestrador (o
+ * desktop); aqui a lista chega pronta. O mapa de último palete por
+ * produto também vem de fora: a persistência desse estado fica fora do
+ * orquestrador e pode começar vazia. Os mapas gerados são uma sugestão
+ * do motor — quem bate o martelo é o usuário na interface gráfica, e é
+ * lá que o último palete é atualizado.</p>
+ *
+ * <p>O que o orquestrador carrega uma vez por chamada (e não por
+ * pedido): as posições ocupadas do estoque inteiro, para a regra de
+ * movimentação do atacado contar bloqueador de qualquer produto.</p>
+ *
+ * <p>O que o orquestrador NÃO faz (decisão do Allan, 10/12/2026):
+ * desacoplar as estratégias dos casos de uso. Isso fica como melhoria
+ * futura, depois da primeira versão completa funcionando. Por enquanto
+ * as estratégias continuam recebendo ImportPallet/ImportStockBox e
+ * buscando o dado.</p>
+ */
 public class GenerateCollectionMap {
 
-    private List<PickingMap> generatedMaps = new ArrayList<>();
-
-    public GenerateCollectionMap(){}
-
-    //*GERA A LISTA DE PALETE/CAIXAS ELEGIVEIs
-    //                     GenerateCollectionMap
-    //                             │
-    //                             ▼
-    //                Lista de pedidos consolidados
-    //                             │
-    //                             ▼
-    //                 ┌───────────────────────┐
-    //                 │ Existe condição de    │
-    //                 │ envio no pedido?      │
-    //                 └───────────┬───────────┘
-    //                             │
-    //                       SIM   │    NÃO
-    //                        │    │
-    //                        ▼    └──────────────┐
-    //                Estratégia da               │
-    //                condição do pedido          │
-    //                                            ▼
-    //                              ┌────────────────────────┐
-    //                              │ Cliente possui condição│
-    //                              │ por categoria?         │
-    //                              └───────────┬────────────┘
-    //                                          │
-    //                                    SIM   │    NÃO
-    //                                     │    │
-    //                                     ▼    └──────────────┐
-    //                              Estratégia do              │
-    //                              cliente/categoria          │
-    //                                                         ▼
-    //                                         ┌──────────────────────┐
-    //                                         │ Produto possui       │
-    //                                         │ PickingProfile?      │
-    //                                         └──────────┬───────────┘
-    //                                                    │
-    //                                              SIM   │   NÃO
-    //                                               │    │
-    //                                               ▼    └──────────────┐
-    //                                      PickingProfile               │
-    //                                               │                   │
-    //                                               ▼                   ▼
-    //                                      Seleção pelo perfil    Seleção padrão
-    //                                                            menor peso endereço*/
+    private final ImportPallet importPallet;
+    private final ImportStockBox importStockBox;
+    private final PickingConfig config;
 
     /**
-     * @param {List<InterpretedOrder> order}
-     * @return
+     * Perfis de coleta cadastrados pelo usuário, carregados pelo
+     * desktop (JSON) e passados prontos. Lista vazia = nenhum produto
+     * tem perfil.
      */
-    public void toGenerate(List<InterpretedOrder> orders){
-        // Todo implements the logical here ...!
+    private final List<CollectionProfile> profiles;
+
+    /**
+     * Último palete visitado por produto (chave = código Sankhya do
+     * produto, valor = etiqueta do palete). Vem de fora — quem guarda
+     * esse estado entre separações é quem chama o orquestrador. Pode
+     * começar vazio: sem último palete, a coleta começa do zero.
+     */
+    private final Map<String, String> lastVisitedPalletByProduct;
+
+    private final List<PickingMap> generatedMaps = new ArrayList<>();
+
+    /**
+     * Mantido só por compatibilidade: sem imports e sem config o
+     * {@link #toGenerate(List)} falha com mensagem clara. Usar o
+     * construtor completo.
+     */
+    public GenerateCollectionMap() {
+        this(null, null, null, List.of(), Map.of());
     }
 
+    public GenerateCollectionMap(
+            ImportPallet importPallet,
+            ImportStockBox importStockBox,
+            PickingConfig config,
+            List<CollectionProfile> profiles,
+            Map<String, String> lastVisitedPalletByProduct
+    ) {
+        this.importPallet = importPallet;
+        this.importStockBox = importStockBox;
+        this.config = config;
+        this.profiles = profiles == null ? List.of() : List.copyOf(profiles);
+        this.lastVisitedPalletByProduct =
+                lastVisitedPalletByProduct == null
+                        ? Map.of() : lastVisitedPalletByProduct;
+    }
+
+    /**
+     * Gera um mapa por pedido, na ordem da lista recebida.
+     *
+     * @throws IllegalStateException se o orquestrador foi criado sem
+     *         ImportPallet/ImportStockBox/PickingConfig
+     */
+    public void toGenerate(List<InterpretedOrder> orders) throws IOException {
+        if (importPallet == null || importStockBox == null || config == null) {
+            throw new IllegalStateException(
+                    "GenerateCollectionMap precisa de ImportPallet, "
+                            + "ImportStockBox e PickingConfig — usar o "
+                            + "construtor completo (imports, config, "
+                            + "perfis, último palete por produto).");
+        }
+
+        // Carrega uma vez só: a ocupação da rua vale para todos os
+        // pedidos desta separação.
+        Set<String> occupiedAddresses = importPallet.occupiedAddresses();
+
+        for (InterpretedOrder order : orders) {
+            PickingStrategy strategy = selectStrategy(order, occupiedAddresses);
+            PickingMap map = strategy.generated(order, importPallet, importStockBox);
+            generatedMaps.add(map);
+            afterGenerate(order, map);
+        }
+    }
+
+    public List<PickingMap> getGeneratedMaps() {
+        return List.copyOf(generatedMaps);
+    }
+
+    /**
+     * Escolha da estratégia, na ordem confirmada pelo Allan:
+     * condição (perfil primeiro, senão Condition) -&gt; cliente/categoria
+     * -&gt; perfil modo "sempre" -&gt; atacado x varejo global.
+     */
+    private PickingStrategy selectStrategy(
+            InterpretedOrder order,
+            Set<String> occupiedAddresses
+    ) throws IOException {
+        int requestedBoxes = requestedBoxes(order);
+        int stockBoxes = stockBoxes(order);
+
+        // 1. Condição de envio no pedido (ex.: frango PAC = 8, FIFO com
+        // dias). Antes da Condition genérica, pergunta ao perfil: se
+        // algum perfil casar (gatilho + atacado pela regra dele, ou
+        // modo "sempre"), a coleta é do perfil; senão, Condition.
+        if (order.getExpression() != null) {
+            PickingStrategy profileStrategy = resolveProfileStrategy(
+                    order, occupiedAddresses, requestedBoxes, stockBoxes);
+            if (profileStrategy != null) {
+                return profileStrategy;
+            }
+            return new ConditionStrategy();
+        }
+
+        // 2. Cliente com condição por categoria (ClientStrategy, futura).
+        PickingStrategy clientStrategy = resolveClientStrategy(order);
+        if (clientStrategy != null) {
+            return clientStrategy;
+        }
+
+        // 3. Produto com perfil modo "sempre": o perfil assume todos os
+        // pedidos do produto, varejo e atacado, pelas regras dele.
+        // (Perfil em modo gatilho não casa aqui: sem expressão, nenhum
+        // gatilho casa.)
+        PickingStrategy profileStrategy = resolveProfileStrategy(
+                order, occupiedAddresses, requestedBoxes, stockBoxes);
+        if (profileStrategy != null) {
+            return profileStrategy;
+        }
+
+        // 4. Nada específico: atacado ou varejo, pela PickingConfig
+        // global — sem número embutido aqui.
+        if (config.isWholesale(requestedBoxes, stockBoxes)) {
+            return new WholesaleStrategy(config, occupiedAddresses);
+        }
+        return new StandardStrategy(
+                config, lastVisitedPalletByProduct.get(order.getProduct()));
+    }
+
+    /**
+     * Gancho da ClientStrategy: enquanto ela não existe, retorna null
+     * e o fluxo cai para o próximo teste. Quando ela existir, este
+     * método passa a devolver a estratégia do cliente/categoria —
+     * sem tocar no selectStrategy.
+     */
+    protected PickingStrategy resolveClientStrategy(InterpretedOrder order) {
+        return null; // TODO: plugar ClientStrategy quando ela existir
+    }
+
+    /**
+     * Pergunta à UserProfileStrategy se algum perfil casa com o pedido
+     * — a lógica de casamento mora nela, num lugar só. A estratégia é
+     * criada por pedido porque o último palete muda por produto.
+     *
+     * @return a UserProfileStrategy se algum perfil casar, senão null
+     */
+    protected PickingStrategy resolveProfileStrategy(
+            InterpretedOrder order,
+            Set<String> occupiedAddresses,
+            int requestedBoxes,
+            int stockBoxes
+    ) {
+        if (profiles.isEmpty()) {
+            return null;
+        }
+        UserProfileStrategy profileStrategy = new UserProfileStrategy(
+                profiles,
+                occupiedAddresses,
+                lastVisitedPalletByProduct.get(order.getProduct()));
+        return profileStrategy
+                .matchingProfile(order, requestedBoxes, stockBoxes)
+                .isPresent() ? profileStrategy : null;
+    }
+
+    /**
+     * Caixas pedidas: need (kg) / peso líquido da caixa de referência
+     * (primeira caixa do produto com peso &gt; 0), arredondado — igual
+     * à conversão que as estratégias fazem por dentro. Sem caixa de
+     * referência não dá para converter: devolve 0 e a estratégia
+     * escolhida devolve o mapa sem paletes (requestedBoxes null).
+     */
+    private int requestedBoxes(InterpretedOrder order) throws IOException {
+        List<StockBox> boxes = importStockBox.StockBoxLoadAll(order.getProduct());
+        if (boxes != null) {
+            for (StockBox box : boxes) {
+                if (box != null && box.getNetWeight() != null
+                        && box.getNetWeight() > 0) {
+                    return Math.max(1,
+                            (int) Math.round(order.getNeed() / box.getNetWeight()));
+                }
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Estoque do produto em caixas: soma do Total Caixas
+     * (expectedBoxCount) dos paletes do produto. É a base do percentual
+     * da regra de atacado, global e dos perfis.
+     *
+     * <p>ATENÇÃO: palletLoadAll(order.getProduct()) espera o código
+     * Sankhya. Se o produto vier com apontamento diferente (ex.:
+     * 3902 / 200022), a conversão Sankhya -&gt; apontamento pelo
+     * IdIntegration precisa acontecer antes.</p>
+     */
+    private int stockBoxes(InterpretedOrder order) throws IOException {
+        int stockBoxes = 0;
+        List<Pallet> pallets = importPallet.palletLoadAll(order.getProduct());
+        if (pallets != null) {
+            for (Pallet pallet : pallets) {
+                if (pallet != null) {
+                    stockBoxes += pallet.getExpectedBoxCount();
+                }
+            }
+        }
+        return stockBoxes;
+    }
+
+    /**
+     * Gancho pós-geração, hoje sem efeito de propósito: os mapas
+     * gerados são só uma sugestão do motor. A decisão final — inclusive
+     * qual palete vira o último visitado do produto — acontece depois,
+     * na interface gráfica, fora do orquestrador.
+     */
+    protected void afterGenerate(InterpretedOrder order, PickingMap map) {
+        // Sem efeito: atualizar o último palete fica fora daqui.
+    }
 }
+

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "frango-pac-atacado",
+    "name": "Frango PAC atacado",
+    "product": "11046",
+    "conditionType": "PAC",
+    "conditionOperator": null,
+    "conditionValue": null,
+    "requiresWholesale": true,
+    "minBoxes": null
+  }
+]

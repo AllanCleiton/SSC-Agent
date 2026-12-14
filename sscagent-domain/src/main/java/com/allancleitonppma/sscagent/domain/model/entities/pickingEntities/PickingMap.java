@@ -17,7 +17,7 @@ public class PickingMap {
     private Integer quantityToRemove;
     private boolean orderSatisfied;
     private Double deficit;
-
+    private Integer plannedBoxes;
     /**
      * Caixas pedidas, já convertidas do need em kg pela estratégia
      * (need / peso líquido de uma caixa de referência). Fica {@code null}
@@ -93,6 +93,9 @@ public class PickingMap {
      * dos paletes do mapa, sem depender da lista de caixas.
      */
     public int getPlannedBoxes() {
+        if (plannedBoxes != null) {
+            return plannedBoxes;
+        }
         int plannedBoxes = 0;
         for (Pallet pallet : pallets) {
             plannedBoxes += pallet.getExpectedBoxCount();
@@ -101,6 +104,10 @@ public class PickingMap {
             plannedBoxes -= palletToRemoveBoxes.getExpectedBoxCount() - quantityToRemove;
         }
         return plannedBoxes;
+    }
+
+    public void setPlannedBoxes(Integer plannedBoxes) {
+        this.plannedBoxes = plannedBoxes;
     }
 
     /**
