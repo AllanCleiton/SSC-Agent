@@ -122,11 +122,21 @@ public class ProductCategoryLoader {
     }
 
     private static List<ProductCategory> converter(List<ProductCategoryDto> dtos) {
+        if (dtos == null) {
+            // JSON "null": não devolver lista vazia silenciosa, igual
+            // aos outros loaders (PickingConfig, CollectionProfile e
+            // ClientCondition) — quem chama recebe IOException clara.
+            throw new IllegalArgumentException(
+                    "o JSON está null; esperado uma lista de categorias "
+                            + "de produto");
+        }
         List<ProductCategory> categories = new ArrayList<>();
-        if (dtos != null) {
-            for (ProductCategoryDto dto : dtos) {
-                categories.add(dto.toCategory());
+        for (ProductCategoryDto dto : dtos) {
+            if (dto == null) {
+                throw new IllegalArgumentException(
+                        "a lista de categorias tem um item null");
             }
+            categories.add(dto.toCategory());
         }
         return categories;
     }

@@ -8,6 +8,4 @@ module sscagent.application {
     exports com.allancleitonppma.sscagent.application.model;
 
 
-    opens com.allancleitonppma.sscagent.application.pickingStrategies to tools.jackson.databind;
-
 }
