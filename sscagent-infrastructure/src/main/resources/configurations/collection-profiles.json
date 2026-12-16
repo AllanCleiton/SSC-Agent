@@ -1,0 +1,68 @@
+[
+    {
+        "activationMode": "TRIGGER_MATCHES",
+        "description": "Exemplo: coleta por caixas individuais com gatilho DIAS >= 15.",
+        "id": "5020-caixa-individual",
+        "maxMovement": 7,
+        "product": "5020",
+        "retailMinValidityDenominator": 6,
+        "retailMinValidityNumerator": 1,
+        "searchByIndividualBoxes": true,
+        "searchByPallet": false,
+        "streetChangePercent": 16,
+        "triggers": [
+            {
+                "operator": "GREATER_OR_EQUAL",
+                "type": "DIAS",
+                "value": 15
+            }
+        ],
+        "wholesaleMinBoxes": 5,
+        "wholesaleMinPercent": 10.0,
+        "wholesaleMinValidityDenominator": 6,
+        "wholesaleMinValidityNumerator": 3
+    },
+    {
+        "activationMode": "TRIGGER_MATCHES",
+        "description": "Exemplo: frango por palete, gatilhos PAC = 7 a 11, com as regras de varejo e atacado do perfil.",
+        "id": "11046-frango-pac",
+        "maxMovement": 7,
+        "product": "11046",
+        "retailMinValidityDenominator": 3,
+        "retailMinValidityNumerator": 1,
+        "searchByIndividualBoxes": false,
+        "searchByPallet": true,
+        "streetChangePercent": 16,
+        "triggers": [
+            {
+                "operator": "EQUAL",
+                "type": "PAC",
+                "value": 7
+            },
+            {
+                "operator": "EQUAL",
+                "type": "PAC",
+                "value": 8
+            },
+            {
+                "operator": "EQUAL",
+                "type": "PAC",
+                "value": 9
+            },
+            {
+                "operator": "EQUAL",
+                "type": "PAC",
+                "value": 10
+            },
+            {
+                "operator": "EQUAL",
+                "type": "PAC",
+                "value": 11
+            }
+        ],
+        "wholesaleMinBoxes": 100,
+        "wholesaleMinPercent": 10.0,
+        "wholesaleMinValidityDenominator": 3,
+        "wholesaleMinValidityNumerator": 2
+    }
+]

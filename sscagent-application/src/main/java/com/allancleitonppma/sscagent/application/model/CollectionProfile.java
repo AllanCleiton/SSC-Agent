@@ -1,31 +1,10 @@
-package com.allancleitonppma.sscagent.application.pickingStrategies;
-
+package com.allancleitonppma.sscagent.application.model;
 
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.Condition;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.Expression;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
-import com.allancleitonppma.sscagent.domain.model.enums.ComparisonOperator;
-import com.allancleitonppma.sscagent.domain.model.enums.ConditionType;
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import tools.jackson.core.JsonGenerator;
-import tools.jackson.core.JsonParser;
-import tools.jackson.databind.DeserializationContext;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.SerializationContext;
-import tools.jackson.databind.annotation.JsonDeserialize;
-import tools.jackson.databind.annotation.JsonSerialize;
-import tools.jackson.databind.deser.std.StdDeserializer;
-import tools.jackson.databind.ser.std.StdSerializer;
-import tools.jackson.core.type.TypeReference;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -55,25 +34,14 @@ import java.util.Objects;
  * decide atacado x varejo dentro da coleta é a regra de atacado do
  * próprio perfil ({@link #isWholesale(int, int)}). Um limiar só.</p>
  *
- * <p>Os perfis vivem em JSON (lista), no mesmo padrão da PickingConfig:
- * {@link #load(Path)}, {@link #loadDefault()} e
- * {@link #save(Path, List)}. A interface gráfica usa os mesmos métodos
- * para carregar e salvar os perfis de coleta. A classe é imutável e
- * valida tudo no construtor: arquivo inválido falha na carga, com
- * mensagem clara, sem fallback silencioso.</p>
- *
- * <p>Detalhe de serialização: a {@link Condition} do domínio não tem
- * anotações do Jackson, então a leitura/escrita dos gatilhos é feita por
- * (de)serializadores aninhados nesta classe — a Condition não é alterada.
- * No JSON, cada gatilho é
- * {@code {"type":"PAC","operator":"EQUAL","value":8}}; para
- * {@code PRO}/{@code VAL} o valor é a data em texto ISO
- * ({@code "2027-12-11"}).</p>
+ * <p>Esta classe é só dado e regra: quem carrega/salva a lista de
+ * perfis em JSON é o CollectionProfileLoader, no módulo
+ * sscagent-infrastructure (pacote infrastructure.config). A application
+ * não depende do Jackson. A classe é imutável e valida tudo no
+ * construtor: valor inválido falha na criação, com mensagem clara, sem
+ * fallback silencioso.</p>
  */
 public final class CollectionProfile {
-
-    /** Caminho do arquivo embutido no classpath (resources). */
-    public static final String DEFAULT_RESOURCE = "configurations/collection-profiles.json";
 
     /**
      * Quando o perfil entra em cena (combobox da interface gráfica):
@@ -103,24 +71,21 @@ public final class CollectionProfile {
     private final ActivationMode activationMode;
     private final List<Condition> triggers;
 
-    @JsonCreator
     public CollectionProfile(
-            @JsonProperty("id") String id,
-            @JsonProperty("description") String description,
-            @JsonProperty("product") String product,
-            @JsonProperty("retailMinValidityNumerator") int retailMinValidityNumerator,
-            @JsonProperty("retailMinValidityDenominator") int retailMinValidityDenominator,
-            @JsonProperty("wholesaleMinValidityNumerator") int wholesaleMinValidityNumerator,
-            @JsonProperty("wholesaleMinValidityDenominator") int wholesaleMinValidityDenominator,
-            @JsonProperty("maxMovement") int maxMovement,
-            @JsonProperty("streetChangePercent") int streetChangePercent,
-            @JsonProperty("wholesaleMinBoxes") int wholesaleMinBoxes,
-            @JsonProperty("wholesaleMinPercent") double wholesaleMinPercent,
-            @JsonProperty("searchByIndividualBoxes") boolean searchByIndividualBoxes,
-            @JsonProperty("searchByPallet") boolean searchByPallet,
-            @JsonProperty("activationMode") ActivationMode activationMode,
-            @JsonProperty("triggers")
-            @JsonDeserialize(contentUsing = ConditionDeserializer.class)
+            String id,
+            String description,
+            String product,
+            int retailMinValidityNumerator,
+            int retailMinValidityDenominator,
+            int wholesaleMinValidityNumerator,
+            int wholesaleMinValidityDenominator,
+            int maxMovement,
+            int streetChangePercent,
+            int wholesaleMinBoxes,
+            double wholesaleMinPercent,
+            boolean searchByIndividualBoxes,
+            boolean searchByPallet,
+            ActivationMode activationMode,
             List<Condition> triggers) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException(
@@ -249,7 +214,6 @@ public final class CollectionProfile {
         return activationMode;
     }
 
-    @JsonSerialize(contentUsing = ConditionSerializer.class)
     public List<Condition> getTriggers() {
         return triggers;
     }
@@ -335,66 +299,6 @@ public final class CollectionProfile {
         return boxesRequested * 100.0 >= wholesaleMinPercent * stockBoxes;
     }
 
-    /**
-     * Carrega a lista de perfis de um arquivo JSON. O arquivo tem que
-     * existir e estar válido — não há fallback silencioso.
-     */
-    public static List<CollectionProfile> load(Path path) throws IOException {
-        if (path == null || !Files.exists(path)) {
-            throw new IOException(
-                    "Arquivo de perfis de coleta não encontrado: " + path
-                            + " — criar o collection-profiles.json em "
-                            + "sscagent-application/src/main/resources/configurations/");
-        }
-        try {
-            return new ObjectMapper().readValue(path.toFile(), tipoLista());
-        } catch (Exception e) {
-            // Jackson 3 lança JacksonException (não checada) em JSON inválido.
-            throw new IOException(
-                    "Arquivo de perfis de coleta inválido: " + path + " — " + e.getMessage(), e);
-        }
-    }
-
-    /**
-     * Carrega os perfis embutidos no classpath
-     * (configurations/collection-profiles.json, dentro de resources).
-     * Falha com mensagem clara se o recurso não estiver empacotado.
-     */
-    public static List<CollectionProfile> loadDefault() throws IOException {
-        // Buscar pelo próprio classe (mesmo módulo), não pelo classloader:
-        // com JPMS o classloader não enxerga o recurso dentro do módulo fechado.
-        InputStream in = CollectionProfile.class.getResourceAsStream("/" + DEFAULT_RESOURCE);
-        if (in == null) {
-            throw new IOException(
-                    "Perfis de coleta embutidos não encontrados no classpath: " + DEFAULT_RESOURCE
-                            + " — verificar se o collection-profiles.json está em "
-                            + "sscagent-application/src/main/resources/configurations/");
-        }
-        try (in) {
-            return new ObjectMapper().readValue(in, tipoLista());
-        } catch (Exception e) {
-            throw new IOException(
-                    "Perfis de coleta embutidos inválidos: " + DEFAULT_RESOURCE
-                            + " — " + e.getMessage(), e);
-        }
-    }
-
-    /** Salva a lista de perfis em JSON (formatado) no caminho informado. */
-    public static void save(Path path, List<CollectionProfile> profiles) throws IOException {
-        Objects.requireNonNull(path, "path");
-        Objects.requireNonNull(profiles, "profiles");
-        if (path.getParent() != null) {
-            Files.createDirectories(path.getParent());
-        }
-        new ObjectMapper().writerWithDefaultPrettyPrinter()
-                .writeValue(path.toFile(), List.copyOf(profiles));
-    }
-
-    private static TypeReference<List<CollectionProfile>> tipoLista() {
-        return new TypeReference<>() {
-        };
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -469,60 +373,5 @@ public final class CollectionProfile {
                 + ", searchByPallet=" + searchByPallet
                 + ", activationMode=" + activationMode
                 + ", triggers=[" + gatilhos + "]}";
-    }
-
-    /**
-     * Escrita de um gatilho no JSON. Existe porque a Condition do
-     * domínio não tem anotações do Jackson — e ela não é alterada.
-     */
-    static final class ConditionSerializer extends StdSerializer<Condition> {
-
-        ConditionSerializer() {
-            super(Condition.class);
-        }
-
-        @Override
-        public void serialize(Condition condition, JsonGenerator gen,
-                              SerializationContext provider) {
-            gen.writeStartObject();
-            gen.writeStringProperty("type", condition.getType().name());
-            gen.writeStringProperty("operator", condition.getOperator().name());
-            Object value = condition.getValue();
-            if (value instanceof Number numero) {
-                gen.writeNumberProperty("value", new BigDecimal(numero.toString()));
-            } else {
-                // PRO/VAL: LocalDate vira texto ISO; demais valores, texto.
-                gen.writeStringProperty("value", String.valueOf(value));
-            }
-            gen.writeEndObject();
-        }
-    }
-
-    /** Leitura de um gatilho do JSON, de volta para Condition. */
-    static final class ConditionDeserializer extends StdDeserializer<Condition> {
-
-        ConditionDeserializer() {
-            super(Condition.class);
-        }
-
-        @Override
-        public Condition deserialize(JsonParser parser, DeserializationContext context) {
-            JsonNode node = parser.readValueAsTree();
-            ConditionType type = ConditionType.valueOf(node.get("type").asString());
-            ComparisonOperator operator =
-                    ComparisonOperator.valueOf(node.get("operator").asString());
-            JsonNode valueNode = node.get("value");
-            Object value;
-            if (valueNode.isIntegralNumber()) {
-                value = valueNode.intValue();
-            } else if (valueNode.isNumber()) {
-                value = valueNode.doubleValue();
-            } else if (type == ConditionType.PRO || type == ConditionType.VAL) {
-                value = LocalDate.parse(valueNode.asString());
-            } else {
-                value = valueNode.asString();
-            }
-            return new Condition(type, operator, value);
-        }
     }
 }

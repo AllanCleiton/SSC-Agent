@@ -1,6 +1,7 @@
 package com.allancleitonppma.sscagent.application.pickingStrategies;
 
-import com.allancleitonppma.sscagent.application.config.PickingConfig;
+
+import com.allancleitonppma.sscagent.application.model.PickingConfig;
 import com.allancleitonppma.sscagent.application.usecase.ImportPallet;
 import com.allancleitonppma.sscagent.application.usecase.ImportStockBox;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;

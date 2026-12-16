@@ -1,5 +1,6 @@
 package com.allancleitonppma.sscagent.application.pickingStrategies;
 
+import com.allancleitonppma.sscagent.application.model.CollectionProfile;
 import com.allancleitonppma.sscagent.application.usecase.ImportPallet;
 import com.allancleitonppma.sscagent.application.usecase.ImportStockBox;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.Condition;

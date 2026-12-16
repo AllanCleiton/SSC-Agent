@@ -1,8 +1,4 @@
-import com.allancleitonppma.sscagent.application.config.PickingConfig;
-import com.allancleitonppma.sscagent.application.pickingStrategies.CollectionProfile;
-import com.allancleitonppma.sscagent.application.pickingStrategies.ConditionStrategy;
-import com.allancleitonppma.sscagent.application.pickingStrategies.StandardStrategy;
-import com.allancleitonppma.sscagent.application.pickingStrategies.WholesaleStrategy;
+
 import com.allancleitonppma.sscagent.application.services.InterpretationEngine;
 import com.allancleitonppma.sscagent.application.usecase.GenerateCollectionMap;
 import com.allancleitonppma.sscagent.application.usecase.ImportPallet;
@@ -14,6 +10,10 @@ import com.allancleitonppma.sscagent.domain.model.entities.productEntities.Stock
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderStockBox;
+import com.allancleitonppma.sscagent.application.model.CollectionProfile;
+import com.allancleitonppma.sscagent.application.model.PickingConfig;
+import com.allancleitonppma.sscagent.infrastructure.config.CollectionProfileLoader;
+import com.allancleitonppma.sscagent.infrastructure.config.PickingConfigLoader;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -28,13 +28,12 @@ class ConditionStrategyTest {
     @Test
     void shouldProcessConditionStrategy() throws Exception {
 
-
-
-        // preparar Order + Infrastructure
+        // 10.000kg de frango = 500 caixas: quantidade de atacado,
+        // então quem assume é o perfil do 11046, não a Condition
         OrderPreview order = new OrderPreview(
                 UUID.randomUUID(),
                 "11046",
-                1000,
+                10000,
                 "pac = 8",
                 "123456",
                 null
@@ -42,48 +41,42 @@ class ConditionStrategyTest {
 
         ImportStockBox importStockBox = new ImportStockBox(new ExcelLoaderStockBox(Path.of("C:\\Users\\allan\\Documents\\MyWorkspace\\SSCAgent\\SSCAGENT\\sscagent-desktop\\src\\main\\resources\\Data\\StockBox.xls")));
         ImportPallet importPallet = new ImportPallet(new ExcelLoaderPallet(Path.of("C:\\Users\\allan\\Documents\\MyWorkspace\\SSCAgent\\SSCAGENT\\sscagent-desktop\\src\\main\\resources\\Data\\Pallet.xls")));
-        //Instanciando um InterpretationEngine, para a posteriore interpretar a order
-        InterpretationEngine engine =  new InterpretationEngine();
 
-        // A partir da order, o interpretationEngine cria uma InterpretedOrder, que e uma ordem com sua condition interpretada
-        InterpretedOrder result =  engine.interpret(order);
+        InterpretationEngine engine = new InterpretationEngine();
+        InterpretedOrder result = engine.interpret(order);
 
         List<InterpretedOrder> orders = new ArrayList<>();
         orders.add(result);
 
-        PickingConfig config = PickingConfig.loadDefault();
+        PickingConfig config = PickingConfigLoader.loadDefault();
+        List<CollectionProfile> collectionProfiles = CollectionProfileLoader.loadDefault();
 
-
-        List<CollectionProfile> collectionProfiles = CollectionProfile.loadDefault();
-
-        GenerateCollectionMap collectionMap = new GenerateCollectionMap(
-                importPallet,
-                importStockBox,
-                config,
-                collectionProfiles,
-                null
-        );
-
+        GenerateCollectionMap collectionMap = new GenerateCollectionMap(importPallet, importStockBox, config, collectionProfiles, null);
         collectionMap.toGenerate(orders);
 
         List<PickingMap> maps = collectionMap.getGeneratedMaps();
 
-        for(PickingMap map : maps){
-            System.out.println("Mapa: " + map.getId()+"\n");
-            System.out.println("Ordem de carga: \n" + result + "\n");
+        // um pedido, um mapa
+        assertEquals(1, maps.size());
 
-            for(Pallet pallet: map.getPallets()){
-                System.out.println(pallet);
-                System.out.println();
-            }
+        PickingMap map = maps.get(0);
+        assertNotNull(map);
 
-            for(StockBox box: map.getBoxes()){
-                System.out.println(box);
-                System.out.println();
-            }
+        // 10.000kg / 20kg por caixa = 500 caixas pedidas
+        assertEquals(500, map.getRequestedBoxes());
+
+        // coletou alguma coisa
+        assertTrue(map.getPlannedBoxes() > 0);
+
+        System.out.println("Mapa: " + map.getId());
+        System.out.println("Pedidas: " + map.getRequestedBoxes()
+                + " | Planejadas: " + map.getPlannedBoxes()
+                + " | Atendido: " + map.orderSatisfied()
+                + " | Deficit: " + map.getDeficit());
+
+        for (Pallet pallet : map.getPallets()) {
+            System.out.println(pallet);
+            System.out.println();
         }
-
-
-        assertTrue(true);
     }
 }

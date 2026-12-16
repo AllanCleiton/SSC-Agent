@@ -1,0 +1,16 @@
+[
+  {
+    "categoryName": "EXEMPLO - Frangos",
+    "productsContents": [
+      "11046"
+    ],
+    "shelfLife": 365
+  },
+  {
+    "categoryName": "EXEMPLO - bacon",
+    "productsContents": [
+      "5020"
+    ],
+    "shelfLife": 90
+  }
+]

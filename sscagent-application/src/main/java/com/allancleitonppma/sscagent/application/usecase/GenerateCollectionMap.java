@@ -1,14 +1,18 @@
 package com.allancleitonppma.sscagent.application.usecase;
 
-import com.allancleitonppma.sscagent.application.config.PickingConfig;
-import com.allancleitonppma.sscagent.application.pickingStrategies.CollectionProfile;
+
+
+import com.allancleitonppma.sscagent.application.model.CollectionProfile;
+import com.allancleitonppma.sscagent.application.model.PickingConfig;
 import com.allancleitonppma.sscagent.application.pickingStrategies.ConditionStrategy;
 import com.allancleitonppma.sscagent.application.pickingStrategies.PickingStrategy;
 import com.allancleitonppma.sscagent.application.pickingStrategies.StandardStrategy;
 import com.allancleitonppma.sscagent.application.pickingStrategies.UserProfileStrategy;
 import com.allancleitonppma.sscagent.application.pickingStrategies.WholesaleStrategy;
+import com.allancleitonppma.sscagent.domain.model.entities.clientEntities.ClientCondition;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
+import com.allancleitonppma.sscagent.domain.model.entities.productEntities.ProductCategory;
 import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 
@@ -16,6 +20,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -31,8 +36,10 @@ import java.util.Set;
  *       "sempre") -&gt; UserProfileStrategy; não casou -&gt;
  *       ConditionStrategy, sem alteração nela — a decisão é do
  *       orquestrador, não dela;</li>
- *   <li>sem condição: cliente tem condição por categoria? -&gt;
- *       ClientStrategy (futura, gancho {@link #resolveClientStrategy});</li>
+ *   <li>sem condição: cliente tem condição cadastrada
+ *       ({@link #matchingClientCondition}, casamento pelo
+ *       {@code customerId} do pedido)? -&gt; ClientStrategy
+ *       (futura, gancho {@link #resolveClientStrategy});</li>
  *   <li>produto tem perfil modo "sempre"? -&gt; UserProfileStrategy;</li>
  *   <li>nenhum dos anteriores -&gt; atacado ou varejo pela
  *       {@link PickingConfig} global
@@ -41,12 +48,29 @@ import java.util.Set;
  *       varejo -&gt; StandardStrategy (com o último palete do produto).</li>
  * </ol>
  *
- * <p>Sem perfis (lista vazia), o comportamento é idêntico ao fluxo sem
- * perfil: condição -&gt; ConditionStrategy, resto -&gt; atacado/varejo.</p>
+ * <p>Estado temporário da ClientStrategy (base entregue antes da
+ * coleta dela): o casamento do cliente já está pronto
+ * ({@link #matchingClientCondition}), mas a lógica de coleta da
+ * ClientStrategy ainda não foi definida. Por isso
+ * {@link #resolveClientStrategy} retorna {@code null} por enquanto —
+ * mesmo quando o cliente tem condição — e o fluxo segue para o perfil
+ * modo "sempre" e, depois, atacado/varejo, em vez de devolver uma
+ * estratégia que gere mapa nulo. Quando a coleta for implementada, só
+ * esse método muda: ele passa a devolver a ClientStrategy do cliente
+ * casado, usando as categorias de produto, sem tocar na ordem acima
+ * (condição do pedido primeiro; sem condição -&gt; cliente -&gt; perfil
+ * sempre -&gt; atacado/varejo).</p>
  *
- * <p>Quem carrega os perfis do JSON é quem chama o orquestrador (o
- * desktop); aqui a lista chega pronta. O mapa de último palete por
- * produto também vem de fora: a persistência desse estado fica fora do
+ * <p>Sem perfis (lista vazia), o comportamento é idêntico ao fluxo sem
+ * perfil: condição -&gt; ConditionStrategy, resto -&gt; atacado/varejo.
+ * Sem condições de cliente (lista vazia), idem: nenhum cliente casa e
+ * o comportamento é idêntico ao fluxo sem ClientStrategy.</p>
+ *
+ * <p>Quem carrega os perfis, as condições de cliente e as categorias
+ * de produto do JSON é quem chama o orquestrador (o
+ * desktop/infraestrutura); aqui as listas chegam prontas. O mapa de
+ * último palete por produto também vem de fora: a persistência desse
+ * estado fica fora do
  * orquestrador e pode começar vazia. Os mapas gerados são uma sugestão
  * do motor — quem bate o martelo é o usuário na interface gráfica, e é
  * lá que o último palete é atualizado.</p>
@@ -82,6 +106,22 @@ public class GenerateCollectionMap {
      */
     private final Map<String, String> lastVisitedPalletByProduct;
 
+    /**
+     * Condições de coleta por cliente, carregadas pelo
+     * desktop/infraestrutura (JSON) e passadas prontas. Lista vazia =
+     * nenhum cliente tem condição. O casamento com o pedido é pelo
+     * {@code customerId} (ver {@link #matchingClientCondition}).
+     */
+    private final List<ClientCondition> clientConditions;
+
+    /**
+     * Categorias de produto cadastradas, carregadas pelo
+     * desktop/infraestrutura (JSON) e passadas prontas. São a base da
+     * condição por categoria da futura ClientStrategy; por enquanto o
+     * orquestrador só as guarda, sem usá-las na coleta.
+     */
+    private final List<ProductCategory> productCategories;
+
     private final List<PickingMap> generatedMaps = new ArrayList<>();
 
     /**
@@ -100,6 +140,25 @@ public class GenerateCollectionMap {
             List<CollectionProfile> profiles,
             Map<String, String> lastVisitedPalletByProduct
     ) {
+        this(importPallet, importStockBox, config, profiles,
+                lastVisitedPalletByProduct, List.of(), List.of());
+    }
+
+    /**
+     * Construtor completo, com as condições de cliente e as categorias
+     * de produto (base da ClientStrategy). Listas {@code null} viram
+     * listas vazias: sem condições de cliente, nenhum cliente casa e o
+     * comportamento é idêntico ao construtor sem esses parâmetros.
+     */
+    public GenerateCollectionMap(
+            ImportPallet importPallet,
+            ImportStockBox importStockBox,
+            PickingConfig config,
+            List<CollectionProfile> profiles,
+            Map<String, String> lastVisitedPalletByProduct,
+            List<ClientCondition> clientConditions,
+            List<ProductCategory> productCategories
+    ) {
         this.importPallet = importPallet;
         this.importStockBox = importStockBox;
         this.config = config;
@@ -107,6 +166,10 @@ public class GenerateCollectionMap {
         this.lastVisitedPalletByProduct =
                 lastVisitedPalletByProduct == null
                         ? Map.of() : lastVisitedPalletByProduct;
+        this.clientConditions = clientConditions == null
+                ? List.of() : List.copyOf(clientConditions);
+        this.productCategories = productCategories == null
+                ? List.of() : List.copyOf(productCategories);
     }
 
     /**
@@ -121,7 +184,8 @@ public class GenerateCollectionMap {
                     "GenerateCollectionMap precisa de ImportPallet, "
                             + "ImportStockBox e PickingConfig — usar o "
                             + "construtor completo (imports, config, "
-                            + "perfis, último palete por produto).");
+                            + "perfis, último palete por produto, "
+                            + "condições de cliente, categorias).");
         }
 
         // Carrega uma vez só: a ocupação da rua vale para todos os
@@ -165,7 +229,10 @@ public class GenerateCollectionMap {
             return new ConditionStrategy();
         }
 
-        // 2. Cliente com condição por categoria (ClientStrategy, futura).
+        // 2. Cliente com condição por categoria (ClientStrategy,
+        // futura): por enquanto o gancho retorna null e o fluxo segue
+        // para o perfil "sempre" / atacado-varejo (ver
+        // resolveClientStrategy).
         PickingStrategy clientStrategy = resolveClientStrategy(order);
         if (clientStrategy != null) {
             return clientStrategy;
@@ -191,13 +258,49 @@ public class GenerateCollectionMap {
     }
 
     /**
-     * Gancho da ClientStrategy: enquanto ela não existe, retorna null
-     * e o fluxo cai para o próximo teste. Quando ela existir, este
-     * método passa a devolver a estratégia do cliente/categoria —
-     * sem tocar no selectStrategy.
+     * Casamento do cliente: a primeira condição da lista cujo
+     * {@code customerId} é igual ao do pedido. Pedido sem
+     * {@code customerId} ({@code null}) nunca casa, e sem condições
+     * cadastradas (lista vazia) nenhum cliente casa.
+     *
+     * @return a condição do cliente do pedido, se houver
+     */
+    protected Optional<ClientCondition> matchingClientCondition(
+            InterpretedOrder order
+    ) {
+        if (order == null || order.getCustomerId() == null) {
+            return Optional.empty();
+        }
+        return clientConditions.stream()
+                .filter(condition -> condition != null
+                        && order.getCustomerId()
+                        .equals(condition.getCustomerId()))
+                .findFirst();
+    }
+
+    /**
+     * Gancho da ClientStrategy. O casamento do cliente já está pronto
+     * ({@link #matchingClientCondition}), mas a lógica de coleta da
+     * ClientStrategy ainda não foi definida — por isso, por enquanto,
+     * retorna {@code null} mesmo quando o cliente tem condição, e o
+     * fluxo segue para o perfil modo "sempre" e depois
+     * atacado/varejo, em vez de devolver uma estratégia que gere mapa
+     * nulo. Quando a coleta for implementada, este método passa a
+     * devolver a ClientStrategy do cliente casado (com as categorias
+     * de produto) — sem tocar no selectStrategy nem na ordem do fluxo.
      */
     protected PickingStrategy resolveClientStrategy(InterpretedOrder order) {
-        return null; // TODO: plugar ClientStrategy quando ela existir
+        Optional<ClientCondition> clientCondition =
+                matchingClientCondition(order);
+        if (clientCondition.isEmpty()) {
+            return null;
+        }
+        // TODO(ClientStrategy): cliente casado, mas a coleta dela ainda
+        // não foi definida. Retornar null por enquanto para o fluxo
+        // seguir (perfil sempre -> atacado/varejo); ao implementar,
+        // devolver aqui a ClientStrategy usando
+        // clientCondition.get() e productCategories.
+        return null;
     }
 
     /**
@@ -279,4 +382,5 @@ public class GenerateCollectionMap {
         // Sem efeito: atualizar o último palete fica fora daqui.
     }
 }
+
 

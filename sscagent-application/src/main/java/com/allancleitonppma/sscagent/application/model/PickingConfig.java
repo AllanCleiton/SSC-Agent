@@ -1,23 +1,20 @@
-package com.allancleitonppma.sscagent.application.config;
+package com.allancleitonppma.sscagent.application.model;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import tools.jackson.databind.ObjectMapper;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Objects;
 
 /**
- * Configuração das regras de picking, carregada de arquivo JSON.
+ * Configuração das regras de picking.
  *
  * Todas as regras numéricas do sistema vivem aqui — nenhuma estratégia
  * guarda número de regra embutido no código. Quem muda uma regra edita o
- * arquivo picking-config.json (em
- * sscagent-desktop/src/main/resources/configurations/) e reinicia o
- * sistema; nenhuma classe precisa ser recompilada.
+ * arquivo picking-config.json (nos resources do módulo
+ * sscagent-infrastructure, pasta configurations/) e reinicia o sistema;
+ * nenhuma classe precisa ser recompilada.
+ *
+ * Esta classe é só dado e regra: quem carrega/salva o JSON é o
+ * PickingConfigLoader, no módulo sscagent-infrastructure
+ * (pacote infrastructure.config). A application não depende do Jackson.
  *
  * Regras cobertas (valores do arquivo de exemplo, que são os valores em
  * uso hoje — o arquivo é a fonte da verdade, não este Javadoc):
@@ -34,34 +31,13 @@ import java.util.Objects;
  *     atacado). Guardada como fração para o cálculo
  *     floor(DiasProd * numerador / denominador) ser exato.
  *
- * A classe é imutável e valida tudo no construtor: arquivo inválido ou
- * com valor fora do permitido falha na carga, com mensagem clara, em vez
- * de o sistema rodar com regra errada. Não existe fallback silencioso
- * para valores embutidos: se o arquivo não existir ou estiver inválido,
- * load() lança exceção.
- *
- * Biblioteca JSON: Jackson databind (tools.jackson.core), que já é
- * dependência do módulo sscagent-infrastructure do projeto. Detalhe do
- * Jackson 3: não existe módulo de anotações 3.x — ele reutiliza o
- * jackson-annotations 2.x (com.fasterxml.jackson.core), por isso os
- * imports das anotações são com.fasterxml e os do databind são
- * tools.jackson. Para usar esta classe no módulo sscagent-application,
- * adicionar as duas dependências ao pom dele:
- *   <dependency>
- *     <groupId>tools.jackson.core</groupId>
- *     <artifactId>jackson-databind</artifactId>
- *     <version>3.2.2</version>
- *   </dependency>
- *   <dependency>
- *     <groupId>com.fasterxml.jackson.core</groupId>
- *     <artifactId>jackson-annotations</artifactId>
- *     <version>2.22</version>
- *   </dependency>
+ * A classe é imutável e valida tudo no construtor: valor fora do
+ * permitido falha na criação, com mensagem clara, em vez de o sistema
+ * rodar com regra errada. Não existe fallback silencioso para valores
+ * embutidos: se o arquivo não existir ou estiver inválido, o loader
+ * lança exceção.
  */
 public final class PickingConfig {
-
-    /** Caminho do arquivo embutido no classpath (resources). */
-    public static final String DEFAULT_RESOURCE = "configurations/picking-config.json";
 
     private final int maxMovement;
     private final int streetChangePercent;
@@ -72,16 +48,15 @@ public final class PickingConfig {
     private final int wholesaleMinValidityNumerator;
     private final int wholesaleMinValidityDenominator;
 
-    @JsonCreator
     public PickingConfig(
-            @JsonProperty("maxMovement") int maxMovement,
-            @JsonProperty("streetChangePercent") int streetChangePercent,
-            @JsonProperty("wholesaleMinBoxes") int wholesaleMinBoxes,
-            @JsonProperty("wholesaleMinPercent") double wholesaleMinPercent,
-            @JsonProperty("retailMinValidityNumerator") int retailMinValidityNumerator,
-            @JsonProperty("retailMinValidityDenominator") int retailMinValidityDenominator,
-            @JsonProperty("wholesaleMinValidityNumerator") int wholesaleMinValidityNumerator,
-            @JsonProperty("wholesaleMinValidityDenominator") int wholesaleMinValidityDenominator) {
+            int maxMovement,
+            int streetChangePercent,
+            int wholesaleMinBoxes,
+            double wholesaleMinPercent,
+            int retailMinValidityNumerator,
+            int retailMinValidityDenominator,
+            int wholesaleMinValidityNumerator,
+            int wholesaleMinValidityDenominator) {
         if (maxMovement < 1) {
             throw new IllegalArgumentException(
                     "maxMovement deve ser >= 1, recebido: " + maxMovement);
@@ -185,59 +160,6 @@ public final class PickingConfig {
         return boxesRequested * 100.0 >= wholesaleMinPercent * stockBoxes;
     }
 
-    /**
-     * Carrega a configuração de um arquivo JSON. O arquivo tem que
-     * existir e estar válido — não há fallback silencioso para valores
-     * embutidos.
-     */
-    public static PickingConfig load(Path path) throws IOException {
-        if (path == null || !Files.exists(path)) {
-            throw new IOException(
-                    "Arquivo de configuração não encontrado: " + path
-                            + " — criar o picking-config.json em "
-                            + "sscagent-desktop/src/main/resources/configurations/");
-        }
-        try {
-            return new ObjectMapper().readValue(path.toFile(), PickingConfig.class);
-        } catch (Exception e) {
-            // Jackson 3 lança JacksonException (não checada) em JSON inválido.
-            throw new IOException(
-                    "Arquivo de configuração inválido: " + path + " — " + e.getMessage(), e);
-        }
-    }
-
-    /**
-     * Carrega a configuração embutida no classpath
-     * (configurations/picking-config.json, dentro de resources).
-     * Falha com mensagem clara se o recurso não estiver empacotado.
-     */
-    public static PickingConfig loadDefault() throws IOException {
-        InputStream in = PickingConfig.class.getResourceAsStream("/" + DEFAULT_RESOURCE);
-
-        if (in == null) {
-            throw new IOException(
-                    "Configuração embutida não encontrada no classpath: " + DEFAULT_RESOURCE
-                            + " — verificar se o picking-config.json está em "
-                            + "sscagent-desktop/src/main/resources/configurations/");
-        }
-        try (in) {
-            return new ObjectMapper().readValue(in, PickingConfig.class);
-        } catch (Exception e) {
-            throw new IOException(
-                    "Configuração embutida inválida: " + DEFAULT_RESOURCE + " — " + e.getMessage(), e);
-        }
-    }
-
-    /** Salva a configuração em JSON (formatado) no caminho informado. */
-    public static void save(Path path, PickingConfig config) throws IOException {
-        Objects.requireNonNull(path, "path");
-        Objects.requireNonNull(config, "config");
-        if (path.getParent() != null) {
-            Files.createDirectories(path.getParent());
-        }
-        new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(path.toFile(), config);
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -275,3 +197,4 @@ public final class PickingConfig {
                 + "/" + wholesaleMinValidityDenominator + "}";
     }
 }
+

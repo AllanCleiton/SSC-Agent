@@ -13,6 +13,15 @@ public class OrderPreview {
     private String order;
     private  String instruction;
 
+    /**
+     * Cliente dono do pedido, quando ele tem regra própria
+     * ({@code ClientCondition}). {@code null} = consolidação genérica:
+     * o item pode mesclar com itens de outros clientes na consolidação.
+     * Preenchido = item separado na consolidação, para a coleta aplicar
+     * a regra daquele cliente.
+     */
+    private Long customerId;
+
     private List<String> consolidateOrders = new ArrayList<>();
 
     public OrderPreview(
@@ -79,6 +88,18 @@ public class OrderPreview {
 
     public void setInstruction(String instruction) {
         this.instruction = instruction;
+    }
+
+    /**
+     * @return id do cliente com regra própria, ou {@code null} se o item
+     *         faz parte da consolidação genérica.
+     */
+    public Long getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(Long customerId) {
+        this.customerId = customerId;
     }
 
     public List<String> getConsolidateOrders() {
