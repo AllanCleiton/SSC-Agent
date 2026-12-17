@@ -1,9 +1,8 @@
 package com.allancleitonppma.sscagent.application.usecase;
 
-
-
 import com.allancleitonppma.sscagent.application.model.CollectionProfile;
 import com.allancleitonppma.sscagent.application.model.PickingConfig;
+import com.allancleitonppma.sscagent.application.pickingStrategies.ClientStrategy;
 import com.allancleitonppma.sscagent.application.pickingStrategies.ConditionStrategy;
 import com.allancleitonppma.sscagent.application.pickingStrategies.PickingStrategy;
 import com.allancleitonppma.sscagent.application.pickingStrategies.StandardStrategy;
@@ -38,8 +37,12 @@ import java.util.Set;
  *       orquestrador, não dela;</li>
  *   <li>sem condição: cliente tem condição cadastrada
  *       ({@link #matchingClientCondition}, casamento pelo
- *       {@code customerId} do pedido)? -&gt; ClientStrategy
- *       (futura, gancho {@link #resolveClientStrategy});</li>
+ *       {@code customerId} do pedido) E percentual aplicável ao produto
+ *       ({@link ClientStrategy#hasPercentualFor})? -&gt; ClientStrategy
+ *       (coleta padrão varejo/atacado, com a validade mínima do
+ *       percentual do cliente em vez das frações globais); cliente
+ *       casado sem percentual não assume — o fluxo segue para os itens
+ *       abaixo;</li>
  *   <li>produto tem perfil modo "sempre"? -&gt; UserProfileStrategy;</li>
  *   <li>nenhum dos anteriores -&gt; atacado ou varejo pela
  *       {@link PickingConfig} global
@@ -48,18 +51,15 @@ import java.util.Set;
  *       varejo -&gt; StandardStrategy (com o último palete do produto).</li>
  * </ol>
  *
- * <p>Estado temporário da ClientStrategy (base entregue antes da
- * coleta dela): o casamento do cliente já está pronto
- * ({@link #matchingClientCondition}), mas a lógica de coleta da
- * ClientStrategy ainda não foi definida. Por isso
- * {@link #resolveClientStrategy} retorna {@code null} por enquanto —
- * mesmo quando o cliente tem condição — e o fluxo segue para o perfil
- * modo "sempre" e, depois, atacado/varejo, em vez de devolver uma
- * estratégia que gere mapa nulo. Quando a coleta for implementada, só
- * esse método muda: ele passa a devolver a ClientStrategy do cliente
- * casado, usando as categorias de produto, sem tocar na ordem acima
- * (condição do pedido primeiro; sem condição -&gt; cliente -&gt; perfil
- * sempre -&gt; atacado/varejo).</p>
+ * <p>ClientStrategy (coleta definida e entregue em 16/12/2026):
+ * {@link #resolveClientStrategy} devolve a ClientStrategy do cliente
+ * casado quando há percentual aplicável ao produto, usando as
+ * categorias de produto e o último palete do produto. Sem percentual
+ * (sem entrada da categoria no mapa e sem percentual geral), retorna
+ * {@code null} e o fluxo segue para o perfil modo "sempre" e, depois,
+ * atacado/varejo — cliente sem percentual cadastrado para o caso não
+ * muda a coleta. A ordem acima não muda: condição do pedido primeiro;
+ * sem condição -&gt; cliente -&gt; perfil sempre -&gt; atacado/varejo.</p>
  *
  * <p>Sem perfis (lista vazia), o comportamento é idêntico ao fluxo sem
  * perfil: condição -&gt; ConditionStrategy, resto -&gt; atacado/varejo.
@@ -117,8 +117,9 @@ public class GenerateCollectionMap {
     /**
      * Categorias de produto cadastradas, carregadas pelo
      * desktop/infraestrutura (JSON) e passadas prontas. São a base da
-     * condição por categoria da futura ClientStrategy; por enquanto o
-     * orquestrador só as guarda, sem usá-las na coleta.
+     * condição por categoria da ClientStrategy: a primeira categoria
+     * que contém o produto define o percentual e a vida útil
+     * (shelfLife) do mínimo do cliente.
      */
     private final List<ProductCategory> productCategories;
 
@@ -229,11 +230,12 @@ public class GenerateCollectionMap {
             return new ConditionStrategy();
         }
 
-        // 2. Cliente com condição por categoria (ClientStrategy,
-        // futura): por enquanto o gancho retorna null e o fluxo segue
-        // para o perfil "sempre" / atacado-varejo (ver
-        // resolveClientStrategy).
-        PickingStrategy clientStrategy = resolveClientStrategy(order);
+        // 2. Cliente com condição por categoria (ClientStrategy):
+        // casa pelo customerId e só assume se houver percentual
+        // aplicável ao produto; sem percentual, resolve retorna null
+        // e o fluxo segue para o perfil "sempre" / atacado-varejo.
+        PickingStrategy clientStrategy =
+                resolveClientStrategy(order, occupiedAddresses);
         if (clientStrategy != null) {
             return clientStrategy;
         }
@@ -279,28 +281,35 @@ public class GenerateCollectionMap {
     }
 
     /**
-     * Gancho da ClientStrategy. O casamento do cliente já está pronto
-     * ({@link #matchingClientCondition}), mas a lógica de coleta da
-     * ClientStrategy ainda não foi definida — por isso, por enquanto,
-     * retorna {@code null} mesmo quando o cliente tem condição, e o
-     * fluxo segue para o perfil modo "sempre" e depois
-     * atacado/varejo, em vez de devolver uma estratégia que gere mapa
-     * nulo. Quando a coleta for implementada, este método passa a
-     * devolver a ClientStrategy do cliente casado (com as categorias
-     * de produto) — sem tocar no selectStrategy nem na ordem do fluxo.
+     * Encaixe da ClientStrategy: cliente casado pelo {@code customerId}
+     * ({@link #matchingClientCondition}) E com percentual aplicável ao
+     * produto ({@link ClientStrategy#hasPercentualFor}) -&gt; a coleta é
+     * do cliente, com a config global, as categorias de produto, as
+     * posições ocupadas (movimentação do atacado) e o último palete do
+     * produto (varejo). Sem cliente casado ou sem percentual, retorna
+     * {@code null} e o fluxo segue para o perfil modo "sempre" e depois
+     * atacado/varejo — a decisão de não assumir é daqui, sem gerar mapa
+     * vazio para um cliente que não tem regra para o caso.
      */
-    protected PickingStrategy resolveClientStrategy(InterpretedOrder order) {
+    protected PickingStrategy resolveClientStrategy(
+            InterpretedOrder order,
+            Set<String> occupiedAddresses
+    ) {
         Optional<ClientCondition> clientCondition =
                 matchingClientCondition(order);
         if (clientCondition.isEmpty()) {
             return null;
         }
-        // TODO(ClientStrategy): cliente casado, mas a coleta dela ainda
-        // não foi definida. Retornar null por enquanto para o fluxo
-        // seguir (perfil sempre -> atacado/varejo); ao implementar,
-        // devolver aqui a ClientStrategy usando
-        // clientCondition.get() e productCategories.
-        return null;
+        if (!ClientStrategy.hasPercentualFor(
+                clientCondition.get(), productCategories, order.getProduct())) {
+            return null;
+        }
+        return new ClientStrategy(
+                config,
+                clientCondition.get(),
+                productCategories,
+                occupiedAddresses,
+                lastVisitedPalletByProduct.get(order.getProduct()));
     }
 
     /**
@@ -382,5 +391,3 @@ public class GenerateCollectionMap {
         // Sem efeito: atualizar o último palete fica fora daqui.
     }
 }
-
-
