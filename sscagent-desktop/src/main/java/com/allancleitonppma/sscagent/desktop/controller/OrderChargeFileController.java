@@ -1,5 +1,6 @@
 package com.allancleitonppma.sscagent.desktop.controller;
 
+import com.allancleitonppma.sscagent.application.services.CollectionMapFormatter;
 import com.allancleitonppma.sscagent.application.services.InterpretationEngine;
 import com.allancleitonppma.sscagent.application.usecase.*;
 import com.allancleitonppma.sscagent.desktop.alerts.DefaultAlert;
@@ -127,7 +128,12 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             generateCollectionMap.toGenerate(interpretedOrders);
 
-            for (PickingMap pickingMap : generateCollectionMap.getGeneratedMaps()) {
+            generateCollectionMap.toGenerate(interpretedOrders);
+
+            System.out.println(new CollectionMapFormatter()
+                    .format(generateCollectionMap.getGeneratedMaps()));
+
+            /*for (PickingMap pickingMap : generateCollectionMap.getGeneratedMaps()) {
                 if (pickingMap.getOrders().isEmpty()) {
                     System.out.println("Mapa sem pedido | Planejadas: "
                             + pickingMap.getPlannedBoxes());
@@ -155,7 +161,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                             + " caixas do palete "
                             + pickingMap.getPalletToRemoveBoxes().getPalletID());
                 }
-            }
+            }*/
         } catch (IOException e) {
             e.printStackTrace();
             lbStatusApply.setText("Erro ao gerar mapa: " + e.getMessage());
