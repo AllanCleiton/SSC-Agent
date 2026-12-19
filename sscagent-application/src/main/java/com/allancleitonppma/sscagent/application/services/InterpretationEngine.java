@@ -16,13 +16,20 @@ public class InterpretationEngine {
             Expression expression =
                     parser.parse(order.getCondition());
 
+            String etiquetteCode = order.getEtiquetteCode();
+            if (etiquetteCode == null || etiquetteCode.isBlank()) {
+                etiquetteCode = order.getProduct();
+            }
+
             return new InterpretedOrder(
                     order.getProduct(),
                     order.getNeed(),
                     order.getCondition(),
                     order.getOrder(),
                     order.getInstruction(),
-                    expression
+                    expression,
+                    order.getCustomerId(),
+                    etiquetteCode
             );
         }
 }

@@ -179,7 +179,7 @@ class GenerateCollectionMapTest {
         // só C/8: mapa com paletes, sem caixas individuais.
         PickingMap map = gerar(estoqueFrango(),
                 List.of(perfilFrangoGatilho()), List.of(),
-                new InterpretedOrder("11046", 1000, "pac = 8", "1", null, pac8()));
+                new InterpretedOrder("11046", 1000, "pac = 8", "1", null, pac8(), "11046"));
 
         assertEquals(50, map.getRequestedBoxes());
         assertEquals(50, map.getPlannedBoxes());
@@ -195,7 +195,7 @@ class GenerateCollectionMapTest {
         // contrato de caixas pedidas/planejadas.
         PickingMap map = gerar(estoqueFrango(),
                 List.of(perfilFrangoGatilho()), List.of(),
-                new InterpretedOrder("11046", 20, "pac = 8", "1", null, pac8()));
+                new InterpretedOrder("11046", 20, "pac = 8", "1", null, pac8(), "11046"));
 
         assertEquals(1, map.getBoxes().size());
         assertEquals(8, map.getBoxes().get(0).packages);
@@ -232,7 +232,7 @@ class GenerateCollectionMapTest {
         // pegando o palete velho fácil que a regra global barraria.
         PickingMap map = gerar(estoque5020(),
                 List.of(perfil5020Sempre()), List.of(),
-                new InterpretedOrder("5020", 10, null, "1", null, null));
+                new InterpretedOrder("5020", 10, null, "1", null, null, "5020"));
 
         assertEquals(1, map.getPlannedBoxes());
         assertEquals("P-VELHO", map.getPallets().get(0).getPalletID());
@@ -248,7 +248,7 @@ class GenerateCollectionMapTest {
 
         // Varejo (1 caixa): facilidade vence, pega o novo fácil.
         PickingMap varejo = gerar(estoque, List.of(), List.of(),
-                new InterpretedOrder("3902", 10, null, "1", null, null));
+                new InterpretedOrder("3902", 10, null, "1", null, null, "3902"));
         assertEquals(1, varejo.getPlannedBoxes());
         assertEquals("P-NOVO", varejo.getPallets().get(0).getPalletID());
 
@@ -256,7 +256,7 @@ class GenerateCollectionMapTest {
         // palete velho da outra rua entra no plano — no varejo ele
         // nunca seria o primeiro, pela dificuldade de acesso.
         PickingMap atacado = gerar(estoque, List.of(), List.of(),
-                new InterpretedOrder("3902", 600, null, "2", null, null));
+                new InterpretedOrder("3902", 600, null, "2", null, null,"3902"));
         assertEquals(60, atacado.getPlannedBoxes());
         assertTrue(atacado.getPallets().stream()
                 .anyMatch(p -> p.getPalletID().equals("P-VELHO")));

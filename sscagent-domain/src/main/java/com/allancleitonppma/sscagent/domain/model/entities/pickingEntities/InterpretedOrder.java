@@ -8,6 +8,7 @@ import java.util.List;
 
 public class InterpretedOrder {
     private final String product;
+    public  String etiquetteCode;
     private final double need;
     private final String condition;
     private final String order;
@@ -30,9 +31,10 @@ public class InterpretedOrder {
             String condition,
             String order,
             String instruction,
-            Expression expression
+            Expression expression,
+            String etiquetteCode
     ) {
-        this(product, need, condition, order, instruction, expression, null);
+        this(product, need, condition, order, instruction, expression, null, etiquetteCode);
     }
 
     public InterpretedOrder(
@@ -43,6 +45,8 @@ public class InterpretedOrder {
             String instruction,
             Expression expression,
             Long customerId
+
+
     ) {
         this.product = product;
         this.need = need;
@@ -51,6 +55,27 @@ public class InterpretedOrder {
         this.instruction = instruction;
         this.expression = expression;
         this.customerId = customerId;
+    }
+
+    public InterpretedOrder(
+            String product,
+            double need,
+            String condition,
+            String order,
+            String instruction,
+            Expression expression,
+            Long customerId,
+            String etiquetteCode
+
+    ) {
+        this.product = product;
+        this.need = need;
+        this.condition = condition;
+        this.order = order;
+        this.instruction = instruction;
+        this.expression = expression;
+        this.customerId = customerId;
+        this.etiquetteCode = etiquetteCode;
     }
 
     public String getProduct() {
@@ -93,9 +118,17 @@ public class InterpretedOrder {
         this.candidateStocks = candidateStocks;
     }
 
+    public String getEtiquetteCode() {
+        return etiquetteCode;
+    }
+
+    public void setEtiquetteCode(String etiquetteCode) {
+        this.etiquetteCode = etiquetteCode;
+    }
+
     @Override
     public String toString() {
-        return "InterpretedOrder{" +
+        return "InterpretedOrder{" +'\n' +
                 "product='" + product + '\n' +
                 ", need=" + need + '\n'+
                 ", condition='" + condition + '\n'+

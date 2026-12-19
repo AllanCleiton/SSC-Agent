@@ -205,7 +205,7 @@ public class StandardStrategy implements PickingStrategy {
         if (importPallet == null) {
             return eligible;
         }
-        List<Pallet> pallets = importPallet.palletLoadAll(order.getProduct());
+        List<Pallet> pallets = importPallet.palletLoadAll(order.etiquetteCode);
         if (pallets == null) {
             return eligible;
         }

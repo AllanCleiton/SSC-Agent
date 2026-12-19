@@ -8,6 +8,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
+<?import javafx.geometry.Insets?>
 <VBox spacing="10.0" styleClass="order-charge-file" stylesheets="@../css/OrderChargeFile.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.OrderChargeFileController">
 
     <HBox spacing="10.0" styleClass="import-bar">
@@ -17,9 +18,11 @@
         <Button fx:id="btnLoaderFile" onAction="#onLoaderAction" text="Abrir" />
         <Button fx:id="btnConsolidate" onAction="#onBtnConsolidateAction" text="Consolidar" />
 
-        <Label text="Status:" />
-
-        <Label fx:id="lbStatus" styleClass="import-status" text="Aguardando..." />
+        <Button fx:id="btxGeneretPicking" mnemonicParsing="false" text="Gerar Mapa" onAction="#onGenerateMapAction">
+            <HBox.margin>
+                <Insets />
+            </HBox.margin>
+        </Button>
 
     </HBox>
     <TableView fx:id="tableViewOrderCharge" styleClass="order-table" VBox.vgrow="ALWAYS">

@@ -107,12 +107,6 @@
 
             <Label styleClass="status-ok" text="● Pronto" />
          <Region prefHeight="0.0" prefWidth="200.0" HBox.hgrow="ALWAYS" />
-         <Button fx:id="btxGeneretPicking" mnemonicParsing="false" text="Gerar Mapa">
-            <HBox.margin>
-               <Insets />
-            </HBox.margin>
-         </Button>
-         <Button fx:id="btxPrint" mnemonicParsing="false" text="Imprimir Mapa" />
 
         </HBox>
 

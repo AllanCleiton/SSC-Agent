@@ -370,7 +370,7 @@ public class GenerateCollectionMap {
      */
     private int stockBoxes(InterpretedOrder order) throws IOException {
         int stockBoxes = 0;
-        List<Pallet> pallets = importPallet.palletLoadAll(order.getProduct());
+        List<Pallet> pallets = importPallet.palletLoadAll(order.getEtiquetteCode());
         if (pallets != null) {
             for (Pallet pallet : pallets) {
                 if (pallet != null) {

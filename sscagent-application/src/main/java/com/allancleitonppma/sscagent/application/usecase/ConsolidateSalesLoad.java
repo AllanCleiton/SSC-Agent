@@ -57,7 +57,11 @@ public class ConsolidateSalesLoad {
 
                 orderPreview.setProduct(String.valueOf(itemOrder.productCode));
 
-                orderPreview.setEtiquetteCode(itemOrder.etiquetteCode);
+                orderPreview.setEtiquetteCode(
+                        itemOrder.etiquetteCode == null || itemOrder.etiquetteCode.isBlank()
+                                ? String.valueOf(itemOrder.productCode)
+                                : itemOrder.etiquetteCode
+                );
 
                 orderPreview.setNeed(itemOrder.quantity);
 

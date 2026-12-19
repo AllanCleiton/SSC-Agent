@@ -1,13 +1,22 @@
 package com.allancleitonppma.sscagent.desktop.controller;
 
-import com.allancleitonppma.sscagent.application.usecase.ConsolidateSalesLoad;
-import com.allancleitonppma.sscagent.application.usecase.ImportSalesLoadUseCase;
+import com.allancleitonppma.sscagent.application.services.InterpretationEngine;
+import com.allancleitonppma.sscagent.application.usecase.*;
 import com.allancleitonppma.sscagent.desktop.alerts.DefaultAlert;
 import com.allancleitonppma.sscagent.desktop.dto.OrderDTO;
 import com.allancleitonppma.sscagent.desktop.util.DataChangeListener;
+import com.allancleitonppma.sscagent.domain.model.entities.clientEntities.ClientCondition;
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderPreview;
+import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
+import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
+import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
+import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderStockBox;
 import com.allancleitonppma.sscagent.infrastructure.adapters.json.JsonSalesLoadReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.pdf.PdfSalesLoadReader;
+import com.allancleitonppma.sscagent.infrastructure.config.ClientConditionLoader;
+import com.allancleitonppma.sscagent.infrastructure.config.CollectionProfileLoader;
+import com.allancleitonppma.sscagent.infrastructure.config.PickingConfigLoader;
+import com.allancleitonppma.sscagent.infrastructure.config.ProductCategoryLoader;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -31,8 +40,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     private TextField txtImportPath;
     @FXML
     private Button btnLoaderFile;
-    @FXML
-    private Label lbStatus;
+
     @FXML
     private TextField txtNewCondition;
     @FXML
@@ -62,6 +70,97 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
     private List<OrderPreview> orders = new ArrayList<>();
 
+    private List<ClientCondition> clientConditions = null;
+
+    private Set<Long> customerIdsComRegra = new HashSet<>();
+
+    private void loadIdClients() throws IOException {
+
+        if(clientConditions == null) {
+            clientConditions = ClientConditionLoader.loadDefault();
+
+            clientConditions.forEach(
+                    x -> {
+                        customerIdsComRegra.add(x.getCustomerId());
+                    }
+            );
+        }
+    }
+
+    @FXML
+    public void onGenerateMapAction(){
+        try {
+            loadIdClients();
+
+            var importPallet = new ImportPallet(
+                    new ExcelLoaderPallet(Path.of("C:\\Users\\allan\\Documents\\MyWorkspace\\SSCAgent\\SSCAGENT\\sscagent-desktop\\src\\main\\resources\\Data\\Pallet.xls")));
+            var importStockBox = new ImportStockBox(
+                    new ExcelLoaderStockBox(Path.of("C:\\Users\\allan\\Documents\\MyWorkspace\\SSCAgent\\SSCAGENT\\sscagent-desktop\\src\\main\\resources\\Data\\StockBox.xls")));
+
+            var converter = new OrderPreviewConverter(new InterpretationEngine());
+            var interpretedOrders = converter.converter(orders);
+
+            var generateCollectionMap = new GenerateCollectionMap(
+                    importPallet,
+                    importStockBox,
+                    PickingConfigLoader.loadDefault(),
+                    CollectionProfileLoader.loadDefault(),
+                    Map.of(),
+                    clientConditions,
+                    ProductCategoryLoader.loadDefault()
+            );
+
+            var caixas11046 = importStockBox.StockBoxLoadAll("11046");
+            var caixas200149 = importStockBox.StockBoxLoadAll("200149");
+            System.out.println("Caixas 11046: " + caixas11046.size());
+            System.out.println("Caixas 200149: " + caixas200149.size());
+            if (!caixas11046.isEmpty()) {
+                var caixa = caixas11046.get(0);
+                System.out.println("Peso: " + caixa.getNetWeight()
+                        + " | Fab: " + caixa.getProductionDate()
+                        + " | Val: " + caixa.getExpirationDate());
+            }
+            System.out.println("Paletes 11046: " + importPallet.palletLoadAll("11046").size());
+            System.out.println("Paletes 1044: " + importPallet.palletLoadAll("1044").size());
+            System.out.println("Pedidos com expressão: " + interpretedOrders.stream()
+                    .filter(o -> o.getExpression() != null).count());
+
+            generateCollectionMap.toGenerate(interpretedOrders);
+
+            for (PickingMap pickingMap : generateCollectionMap.getGeneratedMaps()) {
+                if (pickingMap.getOrders().isEmpty()) {
+                    System.out.println("Mapa sem pedido | Planejadas: "
+                            + pickingMap.getPlannedBoxes());
+                    continue;
+                }
+
+                var order = pickingMap.getOrders().get(0);
+                System.out.println("Produto Sankhya: " + order.getProduct()
+                        + " | Apontamento: " + order.getEtiquetteCode()
+                        + " | Pedidas: " + pickingMap.getRequestedBoxes()
+                        + " | Planejadas: " + pickingMap.getPlannedBoxes()
+                        + " | Deficit: " + pickingMap.getDeficit()
+                        + " | Atendeu: " + pickingMap.orderSatisfied());
+
+                for (Pallet pallet : pickingMap.getPallets()) {
+                    System.out.println("  Palete " + pallet.getPalletID()
+                            + " | Endereço: " + pallet.getAddress()
+                            + " | Caixas: " + pallet.getExpectedBoxCount()
+                            + " | Dias a vencer: " + pallet.getDaysToExpire());
+                }
+
+                if (pickingMap.getPalletToRemoveBoxes() != null) {
+                    System.out.println("  Parcial: tirar "
+                            + pickingMap.getQuantityToRemove()
+                            + " caixas do palete "
+                            + pickingMap.getPalletToRemoveBoxes().getPalletID());
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+            lbStatusApply.setText("Erro ao gerar mapa: " + e.getMessage());
+        }
+    }
 
     @FXML
     public void onBtnConsolidateAction(){
@@ -71,11 +170,13 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                 tableViewOrderCharge.refresh();
             }
 
-            var consolidateOrders = new ArrayList<>(Objects.requireNonNull(ConsolidateSalesLoad.consolidate(Path.of(txtImportPath.getText()), null, orders)));
+            loadIdClients();
+
+            var consolidateOrders = new ArrayList<>(Objects.requireNonNull(ConsolidateSalesLoad.consolidate(Path.of(txtImportPath.getText()), null, orders, customerIdsComRegra)));
 
             ObservableList<OrderDTO> orderDTOS = FXCollections.observableArrayList(consolidateOrders.stream().map(orderPreview1 -> new OrderDTO(
                     orderPreview1.getId(),
-                    orderPreview1.getProduct(),
+                    orderPreview1.getEtiquetteCode(),
                     String.valueOf(orderPreview1.getNeed()),
                     orderPreview1.getCondition(),
                     orderPreview1.getOrder(),
@@ -87,10 +188,10 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             consolidateOrders.clear();
             tableViewOrderCharge.setItems(orderDTOS);
 
-            lbStatus.setText("Sucesso!");
+
             notifyDataChangerListeners();
         }catch (NumberFormatException e) {
-            lbStatus.setText("erro!");
+
             DefaultAlert.showAlert("Erro!", "Parce Error", e.getMessage(), Alert.AlertType.ERROR);
 
         } catch (IOException e) {
@@ -105,20 +206,32 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         if((!txtNewCode.getText().isEmpty()) && (!txtNewQuantity.getText().isEmpty()) && (!txtNewOrder.getText().isEmpty())) {
             subscribeDataChangeListener(this);
 
+            OrderPreview origin = null;
+            if(actualLineSelected >= 0 && actualLineSelected < orders.size()){
+                origin = orders.get(actualLineSelected);
+            }
+
             for(OrderPreview orderPreview : orders){
-                if(Objects.equals(orderPreview.getProduct(), txtNewCode.getText()))
+                if(Objects.equals(orderPreview.getEtiquetteCode(), txtNewCode.getText()))
                     subtractValue(txtNewQuantity.getText(),actualLineSelected);
             }
 
-            orders.add(new OrderPreview(UUID.randomUUID(),txtNewCode.getText(), Double.parseDouble(txtNewQuantity.getText()), txtNewCondition.getText(), txtNewOrder.getText(), ""));
-            lbStatusApply.setText("Sucesso!");
+            String product = origin != null ? origin.getProduct() : txtNewCode.getText();
 
+            OrderPreview newOrder = new OrderPreview(UUID.randomUUID(), product, Double.parseDouble(txtNewQuantity.getText()), txtNewCondition.getText(), txtNewOrder.getText(), "");
+
+            if(origin != null){
+                newOrder.setCustomerId(origin.getCustomerId());
+                newOrder.setEtiquetteCode(origin.getEtiquetteCode());
+            }
+
+            orders.add(newOrder);
+            lbStatusApply.setText("Sucesso!");
 
             txtNewCode.setText("");
             txtNewCondition.setText("");
             txtNewQuantity.setText("");
             txtNewOrder.setText("");
-
 
             notifyDataChangerListeners();
         }else{
@@ -137,12 +250,15 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                 orders.clear();
                 tableViewOrderCharge.refresh();
             }
-            orders.addAll(Objects.requireNonNull(ConsolidateSalesLoad.consolidate(Path.of(txtImportPath.getText()), salesLoadUseCase, null)));
+
+            loadIdClients();
+
+            orders.addAll(Objects.requireNonNull(ConsolidateSalesLoad.consolidate(Path.of(txtImportPath.getText()), salesLoadUseCase, null, customerIdsComRegra)));
 
 
             ObservableList<OrderDTO> orderDTOS = FXCollections.observableArrayList(orders.stream().map(orderPreview1 -> new OrderDTO(
                     orderPreview1.getId(),
-                    orderPreview1.getProduct(),
+                    orderPreview1.getEtiquetteCode(),
                     String.valueOf(orderPreview1.getNeed()),
                     orderPreview1.getCondition(),
                     orderPreview1.getOrder(),
@@ -151,13 +267,12 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             tableViewOrderCharge.setItems(orderDTOS);
 
-            lbStatus.setText("Sucesso!");
 
             btnConsolidate.setDisable(false);
 
             notifyDataChangerListeners();
         }catch (NumberFormatException e) {
-            lbStatus.setText("erro!");
+
             DefaultAlert.showAlert("Erro!", "Parce Error", e.getMessage(), Alert.AlertType.ERROR);
 
         } catch (IOException e) {
@@ -243,7 +358,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
 
         initializeConditionEditor();
-
+        initializeInstructionEditor();
     }
 
     public void subscribeDataChangeListener(DataChangeListener lister){
@@ -253,7 +368,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     private void upDateTableVew(){
         ObservableList<OrderDTO> orderDTOS = FXCollections.observableArrayList(orders.stream().map(orderPreview1 -> new OrderDTO(
                 orderPreview1.getId(),
-                orderPreview1.getProduct(),
+                orderPreview1.getEtiquetteCode(),
                 String.valueOf(orderPreview1.getNeed()),
                 orderPreview1.getCondition(),
                 orderPreview1.getOrder(),
@@ -291,7 +406,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                         orders.stream()
                                 .map(orderPreview1 -> new OrderDTO(
                                         orderPreview1.getId(),
-                                        orderPreview1.getProduct(),
+                                        orderPreview1.getEtiquetteCode(),
                                         String.valueOf(orderPreview1.getNeed()),
                                         orderPreview1.getCondition(),
                                         orderPreview1.getOrder(),
@@ -319,7 +434,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                             orders.stream()
                                     .map(orderPreview1 -> new OrderDTO(
                                             orderPreview1.getId(),
-                                            orderPreview1.getProduct(),
+                                            orderPreview1.getEtiquetteCode(),
                                             String.valueOf(orderPreview1.getNeed()),
                                             orderPreview1.getCondition(),
                                             orderPreview1.getOrder(),
@@ -417,6 +532,58 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         });
     }
 
+
+    private void initializeInstructionEditor() {
+
+        tableColumnInstruction.setCellFactory(column -> {
+
+            TableCell<OrderDTO, String> cell =
+                    new TableCell<>() {
+
+                        @Override
+                        protected void updateItem(
+                                String item,
+                                boolean empty
+                        ) {
+                            super.updateItem(item, empty);
+
+                            if (empty) {
+                                setText(null);
+                            } else {
+                                setText(item);
+                            }
+                        }
+                    };
+
+            cell.setOnContextMenuRequested(event -> {
+
+                if (cell.isEmpty()) {
+                    return;
+                }
+
+                OrderDTO orderSelect =
+                        tableViewOrderCharge
+                                .getItems()
+                                .get(cell.getIndex());
+
+                orders.stream()
+                        .filter(orderPreview ->
+                                Objects.equals(
+                                        orderPreview.getId(),
+                                        orderSelect.getId()
+                                )
+                        )
+                        .findFirst()
+                        .ifPresent(orderPreview ->
+                                orderPreview.setInstruction("null")
+                        );
+
+                upDateTableVew();
+            });
+
+            return cell;
+        });
+    }
 
 
 }
