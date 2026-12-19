@@ -83,6 +83,7 @@ public class ConditionStrategy implements PickingStrategy {
     ) throws IOException {
 
         PickingMap pickingMap = new PickingMap();
+        pickingMap.getOrders().add(order);
         double quantityRequired = 0.0;
 
         Set<String> processedPallets = new HashSet<>();
