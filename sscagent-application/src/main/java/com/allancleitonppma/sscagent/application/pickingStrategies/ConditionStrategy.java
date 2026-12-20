@@ -8,7 +8,7 @@ import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.Expre
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
-
+import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 import com.allancleitonppma.sscagent.domain.model.enums.ComparisonOperator;
 import com.allancleitonppma.sscagent.domain.model.enums.ConditionType;
 import com.allancleitonppma.sscagent.domain.model.enums.LogicalOperator;
@@ -30,6 +30,14 @@ import java.util.*;
  * expressões contendo uma única condição lógica. Os valores avaliados podem
  * representar quantidade de pacotes, dias para vencimento e datas de produção
  * ou validade.</p>
+ *
+ * <p>Exceção do operador {@code =} para {@code DIAS}, {@code VAL} e
+ * {@code PRO} em expressão simples ou {@code AND}: o valor exato é coletado
+ * primeiro; se acabar antes de atingir a necessidade, a coleta sobe para os
+ * próximos valores crescentes, nunca abaixo do pedido. Dentro do mesmo
+ * valor, a facilidade do endereço desempata. {@code PAC =} continua exato,
+ * assim como {@code >=} e os demais operadores, e expressão {@code OR}
+ * mantém a avaliação exata de sempre.</p>
  *
  * @author Allan
  * @version 1.0
@@ -90,6 +98,12 @@ public class ConditionStrategy implements PickingStrategy {
         List<StockBox> stockBoxes =
                 new ArrayList<>(importStockBox.StockBoxLoadAll(order.getProduct()));
 
+        // DIAS/VAL/PRO com "=": exato primeiro, depois subindo, nunca
+        // abaixo; facilidade do endereço desempata dentro do mesmo valor.
+        if (hasAscendingEqual(order.getExpression())) {
+            return processedOrderAscending(order, pickingMap, stockBoxes);
+        }
+
         stockBoxes.sort(Comparator.comparing(StockBox::getAddress));
 
         for (StockBox box : stockBoxes) {
@@ -127,6 +141,152 @@ public class ConditionStrategy implements PickingStrategy {
         }
 
         return pickingMap;
+    }
+
+    /**
+     * Coleta com subida do operador {@code =} para {@code DIAS},
+     * {@code VAL} e {@code PRO}: só entram caixas com valor igual ou
+     * maior que o pedido nas condições de subida e que atendam às
+     * demais condições da expressão exatamente como escritas (ex.:
+     * {@code PAC = 8 && DIAS = 39} mantém o PAC exato e sobe nos dias).
+     * A ordem de coleta é o valor crescente; dentro do mesmo valor,
+     * o endereço mais fácil primeiro. Acumula peso líquido até atingir
+     * ou ultrapassar a necessidade.
+     */
+    private PickingMap processedOrderAscending(
+            InterpretedOrder order,
+            PickingMap pickingMap,
+            List<StockBox> stockBoxes
+    ) {
+        List<Condition> ascending = new ArrayList<>();
+        for (Condition condition : order.getExpression().getConditions()) {
+            if (isAscendingEqual(condition)) {
+                ascending.add(condition);
+            }
+        }
+
+        List<StockBox> candidates = new ArrayList<>();
+        for (StockBox box : stockBoxes) {
+            if (evaluateAscending(order.getExpression(), box)) {
+                candidates.add(box);
+            }
+        }
+
+        candidates.sort((first, second) -> {
+            for (Condition condition : ascending) {
+                int byValue = compareActualValues(
+                        getValue(condition.getType(), first),
+                        getValue(condition.getType(), second));
+                if (byValue != 0) {
+                    return byValue;
+                }
+            }
+            return compareAddressEase(first, second);
+        });
+
+        double quantityRequired = 0.0;
+        for (StockBox box : candidates) {
+            pickingMap.getBoxes().add(box);
+            quantityRequired += box.getNetWeight() == null ? 0.0 : box.getNetWeight();
+            if (quantityRequired >= order.getNeed()) {
+                break;
+            }
+        }
+
+        return pickingMap;
+    }
+
+    /**
+     * A subida vale para expressão simples ou {@code AND} contendo
+     * {@code DIAS =}, {@code VAL =} ou {@code PRO =}. Expressão
+     * {@code OR} mantém a avaliação exata de sempre, para não mudar
+     * o sentido dos ramos da expressão.
+     */
+    private boolean hasAscendingEqual(Expression expression) {
+        if (expression == null
+                || expression.getOperator() == LogicalOperator.OR) {
+            return false;
+        }
+        for (Condition condition : expression.getConditions()) {
+            if (isAscendingEqual(condition)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isAscendingEqual(Condition condition) {
+        return condition.getOperator() == ComparisonOperator.EQUAL
+                && condition.getType() != ConditionType.PAC;
+    }
+
+    /**
+     * Avalia a expressão no caminho da subida: condição de subida
+     * aceita valor igual ou maior que o pedido (nunca abaixo); as
+     * demais condições são avaliadas exatamente como escritas.
+     */
+    private boolean evaluateAscending(Expression expression, StockBox stockBox) {
+        for (Condition condition : expression.getConditions()) {
+            if (isAscendingEqual(condition)) {
+                Object actual = getValue(condition.getType(), stockBox);
+                if (actual == null
+                        || compareActualValues(actual, condition.getValue()) < 0) {
+                    return false;
+                }
+            } else if (!atomEvaluate(
+                    condition.getType(),
+                    stockBox,
+                    condition.getOperator(),
+                    condition.getValue())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Compara dois valores de condição ({@link Integer} ou
+     * {@link LocalDate}); valor ausente vai para o fim.
+     */
+    private int compareActualValues(Object first, Object second) {
+        if (first == null && second == null) {
+            return 0;
+        }
+        if (first == null) {
+            return 1;
+        }
+        if (second == null) {
+            return -1;
+        }
+        if (first instanceof LocalDate && second instanceof LocalDate) {
+            return ((LocalDate) first).compareTo((LocalDate) second);
+        }
+        if (first instanceof Integer && second instanceof Integer) {
+            return Integer.compare((Integer) first, (Integer) second);
+        }
+        return 0;
+    }
+
+    /**
+     * Desempate pela facilidade do endereço: menor peso da posição
+     * primeiro, igual à ordenação natural do {@code Address}. Caixa
+     * sem endereço ou sem peso vai para o fim.
+     */
+    private int compareAddressEase(StockBox first, StockBox second) {
+        Integer firstPeso = first.getAddress() == null
+                ? null : first.getAddress().getPeso();
+        Integer secondPeso = second.getAddress() == null
+                ? null : second.getAddress().getPeso();
+        if (firstPeso == null && secondPeso == null) {
+            return 0;
+        }
+        if (firstPeso == null) {
+            return 1;
+        }
+        if (secondPeso == null) {
+            return -1;
+        }
+        return Integer.compare(firstPeso, secondPeso);
     }
 
 

@@ -21,7 +21,9 @@ public class OrderPreview {
      * a regra daquele cliente.
      */
     private Long customerId;
+    private Integer sequence;
 
+    private List<OrderIdentity> identities = new ArrayList<>();
     private List<String> consolidateOrders = new ArrayList<>();
 
     public OrderPreview(
@@ -128,5 +130,14 @@ public class OrderPreview {
 
         this.need -= subtract;
         return true;
+    }
+
+
+    public Integer getSequence() { return sequence; }
+    public void setSequence(Integer sequence) { this.sequence = sequence; }
+
+    public List<OrderIdentity> getIdentities() { return identities; }
+    public void setIdentities(List<OrderIdentity> identities) {
+        this.identities = identities == null ? new ArrayList<>() : new ArrayList<>(identities);
     }
 }

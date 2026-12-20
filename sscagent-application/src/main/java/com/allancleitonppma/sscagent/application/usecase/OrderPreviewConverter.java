@@ -30,18 +30,21 @@ public class OrderPreviewConverter {
                     etiquetteCode = orderPreview.getProduct();
                 }
 
-                interpretedOrders.add(
-                        new InterpretedOrder(
-                                orderPreview.getProduct(),
-                                orderPreview.getNeed(),
-                                orderPreview.getCondition(),
-                                orderPreview.getOrder(),
-                                orderPreview.getInstruction(),
-                                null,
-                                orderPreview.getCustomerId(),
-                                etiquetteCode
-                        )
+                InterpretedOrder interpreted = new InterpretedOrder(
+                        orderPreview.getProduct(),
+                        orderPreview.getNeed(),
+                        orderPreview.getCondition(),
+                        orderPreview.getOrder(),
+                        orderPreview.getInstruction(),
+                        null,
+                        orderPreview.getCustomerId(),
+                        etiquetteCode
                 );
+
+                interpreted.setSequence(orderPreview.getSequence());
+                interpreted.setIdentities(orderPreview.getIdentities());
+
+                interpretedOrders.add(interpreted);
             }else {
 
                 interpretedOrders.add(engine.interpret(orderPreview));

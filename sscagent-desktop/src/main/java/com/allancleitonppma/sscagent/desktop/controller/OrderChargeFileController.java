@@ -217,6 +217,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             if(origin != null){
                 newOrder.setCustomerId(origin.getCustomerId());
                 newOrder.setEtiquetteCode(origin.getEtiquetteCode());
+                newOrder.setSequence(origin.getSequence());
+                newOrder.setIdentities(origin.getIdentities());
             }
 
             orders.add(newOrder);

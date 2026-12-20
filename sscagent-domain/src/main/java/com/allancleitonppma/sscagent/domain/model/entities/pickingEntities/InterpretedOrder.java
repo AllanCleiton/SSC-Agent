@@ -2,6 +2,7 @@ package com.allancleitonppma.sscagent.domain.model.entities.pickingEntities;
 
 
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.CandidateStock;
+import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderIdentity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,9 @@ public class InterpretedOrder {
      * sem regra de cliente para aplicar na coleta.
      */
     private final Long customerId;
+    private Integer sequence;
+
+    private List<OrderIdentity> identities = new ArrayList<>();
 
     private List<CandidateStock> candidateStocks = new ArrayList<>();
 
@@ -137,5 +141,13 @@ public class InterpretedOrder {
                 ", customerId=" + customerId + '\n'+
                 ", candidateStocks=" + candidateStocks +
                 '}';
+    }
+
+    public Integer getSequence() { return sequence; }
+    public void setSequence(Integer sequence) { this.sequence = sequence; }
+
+    public List<OrderIdentity> getIdentities() { return identities; }
+    public void setIdentities(List<OrderIdentity> identities) {
+        this.identities = identities == null ? new ArrayList<>() : new ArrayList<>(identities);
     }
 }

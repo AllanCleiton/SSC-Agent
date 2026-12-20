@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderIdentity;
 
 /**
  * Consolidação da carga de vendas: itens iguais (mesmo produto,
@@ -72,6 +73,8 @@ public class ConsolidateSalesLoad {
                 // cliente separa na consolidação é o conjunto de
                 // clientes com regra passado ao consolidate(...).
                 orderPreview.setCustomerId(order.customerId);
+                orderPreview.setSequence(order.sequence);
+                orderPreview.setIdentities(List.of( new OrderIdentity(order.sequence, order.customerId) ));
 
                 previews.add(orderPreview);
 
@@ -119,12 +122,15 @@ public class ConsolidateSalesLoad {
 
         for (OrderPreview preview : previews) {
 
-            // Só separa quem tem regra: para o resto a chave usa null e
-            // o item cai no grupo genérico, mesmo vindo de outro cliente.
-            Long customerId = preview.getCustomerId() != null
-                    && comRegra.contains(preview.getCustomerId())
-                    ? preview.getCustomerId()
-                    : null;
+            boolean temCondicao = preview.getCondition() != null
+                    && !preview.getCondition().isBlank()
+                    && !preview.getCondition().equals("null");
+            boolean clienteComRegra = preview.getCustomerId() != null
+                    && comRegra.contains(preview.getCustomerId());
+
+            Long customerId = temCondicao || clienteComRegra
+                    ? preview.getCustomerId() : null;
+            Integer sequence = temCondicao ? preview.getSequence() : null;
 
             ConsolidationKey key = new ConsolidationKey(
 
@@ -136,7 +142,9 @@ public class ConsolidateSalesLoad {
 
                     preview.getInstruction(),
 
-                    customerId
+                    customerId,
+
+                    sequence
 
             );
 
@@ -164,7 +172,7 @@ public class ConsolidateSalesLoad {
 
                 // Grupo de cliente com regra carrega o customerId;
                 // grupo genérico fica null.
-                result.setCustomerId(customerId);
+                result.setIdentities(identidadesDe(preview));
 
                 result.getConsolidateOrders().add(preview.getOrder());
 
@@ -177,6 +185,12 @@ public class ConsolidateSalesLoad {
                         result.getNeed() + preview.getNeed()
 
                 );
+
+                for (OrderIdentity identidade : identidadesDe(preview)) {
+                    if (!result.getIdentities().contains(identidade)) {
+                        result.getIdentities().add(identidade);
+                    }
+                }
 
                 if (!result.getConsolidateOrders()
 
@@ -192,10 +206,31 @@ public class ConsolidateSalesLoad {
 
         }
 
+        for (OrderPreview result : consolidated.values()) {
+            var clientes = result.getIdentities().stream()
+                    .map(OrderIdentity::customerId).distinct().toList();
+            result.setCustomerId(clientes.size() == 1 ? clientes.get(0) : null);
+
+            var sequencias = result.getIdentities().stream()
+                    .map(OrderIdentity::sequence).distinct().toList();
+            result.setSequence(sequencias.size() == 1 ? sequencias.get(0) : null);
+        }
+
         previews.clear();
 
         return consolidated.values().stream().toList();
 
+    }
+
+    private static List<OrderIdentity> identidadesDe(OrderPreview preview) {
+        if (preview.getIdentities() != null && !preview.getIdentities().isEmpty()) {
+            return preview.getIdentities();
+        }
+        if (preview.getSequence() != null || preview.getCustomerId() != null) {
+            return List.of(new OrderIdentity(
+                    preview.getSequence(), preview.getCustomerId()));
+        }
+        return List.of();
     }
 
     /**
@@ -213,7 +248,8 @@ public class ConsolidateSalesLoad {
 
             String instruction,
 
-            Long customerId
+            Long customerId,
+            Integer sequence
 
     ) {}
 

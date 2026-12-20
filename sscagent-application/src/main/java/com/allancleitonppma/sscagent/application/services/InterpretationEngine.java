@@ -21,7 +21,7 @@ public class InterpretationEngine {
                 etiquetteCode = order.getProduct();
             }
 
-            return new InterpretedOrder(
+            InterpretedOrder interpreted = new InterpretedOrder(
                     order.getProduct(),
                     order.getNeed(),
                     order.getCondition(),
@@ -31,5 +31,11 @@ public class InterpretationEngine {
                     order.getCustomerId(),
                     etiquetteCode
             );
+
+            interpreted.setSequence(order.getSequence());
+            interpreted.setIdentities(order.getIdentities());
+
+            return interpreted;
+
         }
 }
