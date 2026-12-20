@@ -2,6 +2,7 @@ package com.allancleitonppma.sscagent.application.usecase;
 
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.ItemOrder;
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.Order;
+import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderIdentity;
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderPreview;
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.SalesLoad;
 
@@ -13,24 +14,34 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderIdentity;
 
 /**
- * Consolidação da carga de vendas: itens iguais (mesmo produto,
- * etiqueta, condição e instrução) viram um {@link OrderPreview} só,
- * somando a necessidade e reunindo os pedidos de origem.
+ * Consolidação da carga de vendas para a tela de análise, com
+ * agrupamento MÁXIMO (desenho do Allan, 20/12/2026):
  *
- * <p>Separação por cliente (base da ClientStrategy): cliente que tem
- * regra própria ({@code ClientCondition}) não mescla com a
- * consolidação genérica. Os itens dele formam um grupo próprio,
- * identificado pelo {@code customerId}, para a coleta aplicar a regra
- * daquele cliente. Itens do mesmo cliente mesclam entre si; cliente
- * sem regra continua mesclando com _todo mundo, como sempre, e o
- * resultado sai com {@code customerId} {@code null}.</p>
+ * <ul>
+ *   <li><b>Condição igual junta tudo</b> — mesmo produto e mesma
+ *   condição viram uma linha só, juntando sequências e clientes
+ *   diferentes, inclusive cliente com regra que ganhou condição
+ *   (a condição posta na tela manda mais que a regra).</li>
+ *   <li><b>Instrução sem condição agrupa pelo texto</b> — é a linha
+ *   que o Allan avalia para inserir ou não uma condição; mesmo
+ *   produto e mesmo texto de instrução juntam independentemente de
+ *   pedido, sequência ou cliente (inclusive cliente com regra).
+ *   Texto diferente fica em linha diferente.</li>
+ *   <li><b>Cliente com regra sem condição separa</b> — linha própria
+ *   por cliente com regra (sequências do mesmo cliente juntam),
+ *   para a regra de coleta dele valer.</li>
+ *   <li><b>O resto agrupa</b> — pedido comum, sem condição, sem
+ *   instrução e sem regra, junta por produto.</li>
+ * </ul>
  *
- * <p>Exemplo: 90 kg do produto 5020 no total, sendo 10 kg de um cliente
- * com regra -&gt; saem dois itens: 80 kg genérico ({@code customerId}
- * {@code null}) + 10 kg daquele cliente.</p>
+ * <p>As origens de cada linha agrupada ficam guardadas na lista de
+ * identidades (sequência + cliente) do {@link OrderPreview}: é ela
+ * que alimenta a coluna Sequência(s) da tabela e o cabeçalho do
+ * bloco especial. Os campos singulares {@code customerId}/
+ * {@code sequence} só ficam preenchidos quando a linha é de um
+ * cliente/uma sequência só.</p>
  */
 public class ConsolidateSalesLoad {
 
@@ -38,15 +49,9 @@ public class ConsolidateSalesLoad {
 
     private static void preConsolidat(Path path, ImportSalesLoadUseCase ImportSalesLoad) throws IOException {
 
-        //RECEBE A ORDEM DE CARGA IMPORTADA PELO ImportSalesLoadUser Case
-
         SalesLoad salesLoad = ImportSalesLoad.execute(path);
 
-        //ITERA SOBRE AS ORDENS DE CARGA salesLoad
-
         for (Order order : salesLoad.Orders) {
-
-            //PARA CATA OrderItem da order.lines faca.
 
             for (ItemOrder itemOrder : order.lines) {
 
@@ -58,23 +63,23 @@ public class ConsolidateSalesLoad {
 
                 orderPreview.setProduct(String.valueOf(itemOrder.productCode));
 
+                // Cod. Etiq. em branco = igual ao código fiscal.
                 orderPreview.setEtiquetteCode(
-                        itemOrder.etiquetteCode == null || itemOrder.etiquetteCode.isBlank()
+                        itemOrder.etiquetteCode == null
+                                || itemOrder.etiquetteCode.isBlank()
                                 ? String.valueOf(itemOrder.productCode)
-                                : itemOrder.etiquetteCode
-                );
+                                : itemOrder.etiquetteCode);
 
                 orderPreview.setNeed(itemOrder.quantity);
 
                 orderPreview.setCondition(String.valueOf(itemOrder.condition));
 
-                // Guarda de qual cliente veio o item (o número antes do
-                // hífen no campo Nome do PDF). Quem decide se esse
-                // cliente separa na consolidação é o conjunto de
-                // clientes com regra passado ao consolidate(...).
                 orderPreview.setCustomerId(order.customerId);
+
                 orderPreview.setSequence(order.sequence);
-                orderPreview.setIdentities(List.of( new OrderIdentity(order.sequence, order.customerId) ));
+
+                orderPreview.setIdentities(List.of(
+                        new OrderIdentity(order.sequence, order.customerId)));
 
                 previews.add(orderPreview);
 
@@ -85,32 +90,30 @@ public class ConsolidateSalesLoad {
     }
 
     /**
-     * Consolidação sem separação por cliente: comportamento de sempre,
-     * todo mundo mescla na consolidação genérica.
+     * Consolidação sem separação por cliente: ninguém tem regra.
      */
     public static List<OrderPreview> consolidate(Path path, ImportSalesLoadUseCase salesLoadUseCase, List<OrderPreview> ordes) throws IOException {
         return consolidate(path, salesLoadUseCase, ordes, Set.of());
     }
 
     /**
-     * Consolida separando os clientes com regra.
+     * Consolida com agrupamento máximo: condição igual junta;
+     * sem condição, instrução igual junta pelo texto; cliente com
+     * regra só separa quando não tem condição nem instrução.
      *
      * @param customerIdsComRegra ids dos clientes que têm
      *                            {@code ClientCondition}; {@code null}
-     *                            ou vazio = ninguém separa, igual à
-     *                            consolidação de sempre
+     *                            ou vazio = ninguém separa por cliente
      */
     public static List<OrderPreview> consolidate(Path path, ImportSalesLoadUseCase salesLoadUseCase, List<OrderPreview> ordes, Set<Long> customerIdsComRegra) throws IOException {
 
-        //Aqui ele chama o metodo preConsolidat, que transformou cada Order order em OrderPreview previews
-
-        if(salesLoadUseCase == null && !(ordes.isEmpty())){
+        if (salesLoadUseCase == null && !(ordes.isEmpty())) {
 
             previews.clear();
 
             previews.addAll(ordes);
 
-        }else if(salesLoadUseCase != null){
+        } else if (salesLoadUseCase != null) {
 
             preConsolidat(path, salesLoadUseCase);
 
@@ -122,31 +125,7 @@ public class ConsolidateSalesLoad {
 
         for (OrderPreview preview : previews) {
 
-            boolean temCondicao = preview.getCondition() != null
-                    && !preview.getCondition().isBlank()
-                    && !preview.getCondition().equals("null");
-            boolean clienteComRegra = preview.getCustomerId() != null
-                    && comRegra.contains(preview.getCustomerId());
-
-            Long customerId = temCondicao || clienteComRegra
-                    ? preview.getCustomerId() : null;
-            Integer sequence = temCondicao ? preview.getSequence() : null;
-
-            ConsolidationKey key = new ConsolidationKey(
-
-                    preview.getProduct(),
-
-                    preview.getEtiquetteCode(),
-
-                    preview.getCondition(),
-
-                    preview.getInstruction(),
-
-                    customerId,
-
-                    sequence
-
-            );
+            ConsolidationKey key = keyOf(preview, comRegra);
 
             OrderPreview result = consolidated.get(key);
 
@@ -170,11 +149,13 @@ public class ConsolidateSalesLoad {
 
                 result.setEtiquetteCode(preview.getEtiquetteCode());
 
-                // Grupo de cliente com regra carrega o customerId;
-                // grupo genérico fica null.
-                result.setIdentities(identidadesDe(preview));
+                result.setIdentities(new ArrayList<>(identidadesDe(preview)));
 
-                result.getConsolidateOrders().add(preview.getOrder());
+                if (!result.getConsolidateOrders().contains(preview.getOrder())) {
+
+                    result.getConsolidateOrders().add(preview.getOrder());
+
+                }
 
                 consolidated.put(key, result);
 
@@ -186,10 +167,14 @@ public class ConsolidateSalesLoad {
 
                 );
 
-                for (OrderIdentity identidade : identidadesDe(preview)) {
-                    if (!result.getIdentities().contains(identidade)) {
-                        result.getIdentities().add(identidade);
+                for (OrderIdentity identity : identidadesDe(preview)) {
+
+                    if (!result.getIdentities().contains(identity)) {
+
+                        result.getIdentities().add(identity);
+
                     }
+
                 }
 
                 if (!result.getConsolidateOrders()
@@ -206,14 +191,34 @@ public class ConsolidateSalesLoad {
 
         }
 
+        // Campos singulares derivados das identidades: customerId só
+        // fica preenchido se o grupo for de um cliente só; sequence
+        // só se for de uma sequência só. Grupo misturado fica null
+        // nos singulares, mas mantém todas as identidades (coluna
+        // Sequência(s) e cabeçalho do bloco especial leem a lista).
         for (OrderPreview result : consolidated.values()) {
-            var clientes = result.getIdentities().stream()
-                    .map(OrderIdentity::customerId).distinct().toList();
-            result.setCustomerId(clientes.size() == 1 ? clientes.get(0) : null);
 
-            var sequencias = result.getIdentities().stream()
-                    .map(OrderIdentity::sequence).distinct().toList();
-            result.setSequence(sequencias.size() == 1 ? sequencias.get(0) : null);
+            List<Long> customers = new ArrayList<>();
+            List<Integer> sequences = new ArrayList<>();
+
+            for (OrderIdentity identity : result.getIdentities()) {
+
+                if (identity.customerId() != null
+                        && !customers.contains(identity.customerId())) {
+                    customers.add(identity.customerId());
+                }
+
+                if (identity.sequence() != null
+                        && !sequences.contains(identity.sequence())) {
+                    sequences.add(identity.sequence());
+                }
+
+            }
+
+            result.setCustomerId(customers.size() == 1 ? customers.get(0) : null);
+
+            result.setSequence(sequences.size() == 1 ? sequences.get(0) : null);
+
         }
 
         previews.clear();
@@ -222,21 +227,120 @@ public class ConsolidateSalesLoad {
 
     }
 
-    private static List<OrderIdentity> identidadesDe(OrderPreview preview) {
-        if (preview.getIdentities() != null && !preview.getIdentities().isEmpty()) {
-            return preview.getIdentities();
+    /**
+     * Chave de agrupamento, na ordem de precedência do desenho:
+     * condição manda (junta tudo, inclusive cliente com regra e
+     * instruções diferentes); sem condição, o texto da instrução
+     * agrupa para avaliação, independentemente de pedido,
+     * sequência ou cliente; sem condição e sem instrução, cliente
+     * com regra separa por cliente; o resto agrupa por produto.
+     */
+    private static ConsolidationKey keyOf(OrderPreview preview, Set<Long> comRegra) {
+
+        String condition = meaningful(preview.getCondition());
+
+        if (condition != null) {
+            return new ConsolidationKey(
+                    preview.getProduct(), preview.getEtiquetteCode(),
+                    condition, null, null);
         }
-        if (preview.getSequence() != null || preview.getCustomerId() != null) {
-            return List.of(new OrderIdentity(
-                    preview.getSequence(), preview.getCustomerId()));
+
+        String instruction = meaningful(preview.getInstruction());
+
+        if (instruction != null) {
+            // Linha de avaliação agrupada pelo texto: pedido,
+            // sequência e cliente não separam — inclusive cliente
+            // com regra com a mesma instrução entra no grupo.
+            return new ConsolidationKey(
+                    preview.getProduct(), preview.getEtiquetteCode(),
+                    null, instruction, null);
         }
-        return List.of();
+
+        Long clienteComRegra = clienteComRegraDe(preview, comRegra);
+
+        if (clienteComRegra != null) {
+            return new ConsolidationKey(
+                    preview.getProduct(), preview.getEtiquetteCode(),
+                    null, null, clienteComRegra);
+        }
+
+        return new ConsolidationKey(
+                preview.getProduct(), preview.getEtiquetteCode(),
+                null, null, null);
+
     }
 
     /**
-     * Chave de agrupamento da consolidação. O {@code customerId} só vem
-     * preenchido para cliente com regra; para os demais é {@code null},
-     * então todos caem na mesma chave genérica.
+     * Cliente com regra da linha, quando ela é de um cliente só com
+     * regra. Linha já agrupada de vários clientes não separa aqui:
+     * ela só volta a separar se ganhar condição (aí junta pela
+     * condição) — desagrupar linha já somada não é papel da
+     * consolidação.
+     */
+    private static Long clienteComRegraDe(OrderPreview preview, Set<Long> comRegra) {
+
+        if (preview.getCustomerId() != null
+                && comRegra.contains(preview.getCustomerId())) {
+            return preview.getCustomerId();
+        }
+
+        List<Long> customers = new ArrayList<>();
+        for (OrderIdentity identity : identidadesDe(preview)) {
+            if (identity.customerId() != null
+                    && !customers.contains(identity.customerId())) {
+                customers.add(identity.customerId());
+            }
+        }
+
+        if (customers.size() == 1 && comRegra.contains(customers.get(0))) {
+            return customers.get(0);
+        }
+
+        return null;
+
+    }
+
+    private static String meaningful(String text) {
+
+        if (text == null || text.isBlank() || text.trim().equals("null")) {
+            return null;
+        }
+
+        return text.trim();
+
+    }
+
+    /**
+     * Identidades de um item. Item criado na mão, sem lista de
+     * identidades, monta a identidade a partir dos campos singulares
+     * quando eles existirem.
+     */
+    private static List<OrderIdentity> identidadesDe(OrderPreview preview) {
+
+        if (preview.getIdentities() != null && !preview.getIdentities().isEmpty()) {
+
+            return preview.getIdentities();
+
+        }
+
+        if (preview.getSequence() != null || preview.getCustomerId() != null) {
+
+            return List.of(new OrderIdentity(
+                    preview.getSequence(), preview.getCustomerId()));
+
+        }
+
+        return List.of();
+
+    }
+
+    /**
+     * Chave de agrupamento da consolidação da tela de análise.
+     * Só um dos campos de separação vem preenchido por vez, na
+     * precedência: {@code condition} (junta), {@code instruction}
+     * (agrupa pelo texto para avaliar), {@code customerId}
+     * (cliente com regra sem condição/instrução separa) ou nenhum
+     * (genérico agrupa).
      */
     private record ConsolidationKey(
 
@@ -248,10 +352,8 @@ public class ConsolidateSalesLoad {
 
             String instruction,
 
-            Long customerId,
-            Integer sequence
+            Long customerId
 
     ) {}
 
 }
-

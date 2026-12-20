@@ -2,17 +2,26 @@ package com.allancleitonppma.sscagent.desktop.dto;
 
 import java.util.UUID;
 
+/**
+ * Linha da tabela da tela de análise/consolidação (aba Ordem de
+ * Carga). O {@code id} é o identificador da linha (o mesmo do
+ * OrderPreview) e a {@code sequence} traz a(s) sequência(s) do(s) pedido(s)
+ * agrupado(s) na linha, ex.: "4, 5, 6" — é com ela que o Allan
+ * referencia a linha no PDF físico.
+ */
 public class OrderDTO {
-        UUID id;
-        String product;
-        String need;
-        String condition;
-        String order;
-        String instruction;
+    UUID id;
+    String sequence;
+    String product;
+    String need;
+    String condition;
+    String order;
+    String instruction;
 
 
-    public OrderDTO(UUID id,String product, String need, String condition, String order, String instruction) {
+    public OrderDTO(UUID id, String sequence, String product, String need, String condition, String order, String instruction) {
         this.id = id;
+        this.sequence = sequence;
         this.product = product;
         this.need = need;
         this.condition = condition;
@@ -20,7 +29,32 @@ public class OrderDTO {
         this.instruction = instruction;
     }
 
+    /**
+     * Construtor compatível com os pontos que ainda não passam a
+     * sequências: id + produto + necessidade + condição + pedido +
+     * instrução, do jeito que a tabela já montava.
+     */
+    public OrderDTO(UUID id, String product, String need, String condition, String order, String instruction) {
+        this(id, null, product, need, condition, order, instruction);
+    }
+
     public OrderDTO(){};
+
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    public String getSequence() {
+        return sequence;
+    }
+
+    public void setSequence(String sequence) {
+        this.sequence = sequence;
+    }
 
     public String getProduct() {
         return product;
@@ -36,19 +70,6 @@ public class OrderDTO {
 
     public void setNeed(String need) {
         this.need = need;
-    }
-
-    public boolean updateNeed(String value) {
-        double oldValue = Double.parseDouble(this.need);
-        double subtract = Double.parseDouble(value);
-
-        if(subtract < oldValue){
-            return false;
-        }
-
-
-        this.need = String.valueOf(oldValue-subtract);
-        return true;
     }
 
     public String getCondition() {
@@ -74,13 +95,4 @@ public class OrderDTO {
     public void setInstruction(String instruction) {
         this.instruction = instruction;
     }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
 }
-
