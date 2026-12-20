@@ -14,10 +14,7 @@ import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPa
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderStockBox;
 import com.allancleitonppma.sscagent.infrastructure.adapters.json.JsonSalesLoadReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.pdf.PdfSalesLoadReader;
-import com.allancleitonppma.sscagent.infrastructure.config.ClientConditionLoader;
-import com.allancleitonppma.sscagent.infrastructure.config.CollectionProfileLoader;
-import com.allancleitonppma.sscagent.infrastructure.config.PickingConfigLoader;
-import com.allancleitonppma.sscagent.infrastructure.config.ProductCategoryLoader;
+import com.allancleitonppma.sscagent.infrastructure.config.*;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -101,12 +98,14 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             var converter = new OrderPreviewConverter(new InterpretationEngine());
             var interpretedOrders = converter.converter(orders);
 
+            LastVisitedPalletStore lastVisitedPalletStore = new LastVisitedPalletStore();
+
             var generateCollectionMap = new GenerateCollectionMap(
                     importPallet,
                     importStockBox,
                     PickingConfigLoader.loadDefault(),
                     CollectionProfileLoader.loadDefault(),
-                    Map.of(),
+                    lastVisitedPalletStore.load(),
                     clientConditions,
                     ProductCategoryLoader.loadDefault()
             );
@@ -129,39 +128,18 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             generateCollectionMap.toGenerate(interpretedOrders);
 
             generateCollectionMap.toGenerate(interpretedOrders);
+            Map<String, String> lastPallets = new HashMap<>();
+            for( PickingMap map : generateCollectionMap.getGeneratedMaps()){
+                if(map.getPalletToRemoveBoxes() == null)
+                    continue;
+                lastPallets.put(map.getPalletToRemoveBoxes().getProductCode(), map.getPalletToRemoveBoxes().getPalletID());
+            }
+
+            lastVisitedPalletStore.save(lastPallets);
 
             System.out.println(new CollectionMapFormatter()
                     .format(generateCollectionMap.getGeneratedMaps()));
 
-            /*for (PickingMap pickingMap : generateCollectionMap.getGeneratedMaps()) {
-                if (pickingMap.getOrders().isEmpty()) {
-                    System.out.println("Mapa sem pedido | Planejadas: "
-                            + pickingMap.getPlannedBoxes());
-                    continue;
-                }
-
-                var order = pickingMap.getOrders().get(0);
-                System.out.println("Produto Sankhya: " + order.getProduct()
-                        + " | Apontamento: " + order.getEtiquetteCode()
-                        + " | Pedidas: " + pickingMap.getRequestedBoxes()
-                        + " | Planejadas: " + pickingMap.getPlannedBoxes()
-                        + " | Deficit: " + pickingMap.getDeficit()
-                        + " | Atendeu: " + pickingMap.orderSatisfied());
-
-                for (Pallet pallet : pickingMap.getPallets()) {
-                    System.out.println("  Palete " + pallet.getPalletID()
-                            + " | Endereço: " + pallet.getAddress()
-                            + " | Caixas: " + pallet.getExpectedBoxCount()
-                            + " | Dias a vencer: " + pallet.getDaysToExpire());
-                }
-
-                if (pickingMap.getPalletToRemoveBoxes() != null) {
-                    System.out.println("  Parcial: tirar "
-                            + pickingMap.getQuantityToRemove()
-                            + " caixas do palete "
-                            + pickingMap.getPalletToRemoveBoxes().getPalletID());
-                }
-            }*/
         } catch (IOException e) {
             e.printStackTrace();
             lbStatusApply.setText("Erro ao gerar mapa: " + e.getMessage());

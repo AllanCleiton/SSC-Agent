@@ -1,0 +1,10 @@
+{
+  "maxMovement" : 7,
+  "streetChangePercent" : 16,
+  "wholesaleMinBoxes" : 100,
+  "wholesaleMinPercent" : 10.0,
+  "retailMinValidityNumerator" : 1,
+  "retailMinValidityDenominator" : 3,
+  "wholesaleMinValidityNumerator" : 2,
+  "wholesaleMinValidityDenominator" : 3
+}

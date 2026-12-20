@@ -1,6 +1,7 @@
 package com.allancleitonppma.sscagent.desktop.controller;
 
 import com.allancleitonppma.sscagent.desktop.enums.ResizeDirection;
+import com.allancleitonppma.sscagent.infrastructure.config.LastVisitedPalletStore;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
@@ -102,7 +103,12 @@ public class MainViewController implements Initializable {
 
     //-----------------Ação de fechar a janela -------------------------------------------
             closeButton.setOnAction(event -> {
-
+                try {
+                    LastVisitedPalletStore lastVisitedPalletStore = new LastVisitedPalletStore();
+                    lastVisitedPalletStore.clear();
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
                 Stage stage = (Stage) closeButton.getScene().getWindow();
 
                 stage.close();

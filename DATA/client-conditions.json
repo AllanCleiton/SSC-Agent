@@ -1,0 +1,21 @@
+[
+  {
+    "customerId": 30895,
+    "socialReason": "EXEMPLO - Razão Social do Cliente 1",
+    "conditionAll": false,
+    "shippingConditionAll": 60,
+    "shippingConditions": {
+      "EXEMPLO - Frangos": 70
+    }
+  },
+
+  {
+    "customerId": 30880,
+    "socialReason": "EXEMPLO - Razão Social do Cliente 2",
+    "conditionAll": false,
+    "shippingConditionAll": 60,
+    "shippingConditions": {
+      "EXEMPLO - bacon": 80
+    }
+  }
+]
