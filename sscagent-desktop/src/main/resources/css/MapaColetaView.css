@@ -115,6 +115,7 @@
 
 .positions {
     -fx-text-fill: #E8EDF2;
+    -fx-font-family: "Consolas", "Courier New", monospace;
     -fx-font-size: 14px;
 }
 
