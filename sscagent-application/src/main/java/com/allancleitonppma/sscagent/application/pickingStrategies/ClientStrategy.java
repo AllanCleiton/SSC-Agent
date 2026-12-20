@@ -267,6 +267,16 @@ public class ClientStrategy implements PickingStrategy {
                 : productionDays;
         long minimumDays = (baseDays * percentual.get()) / 100;
 
+        // Carimba a regra no mapa: é assim que a apresentação sabe que
+        // este é um pedido especial de cliente com regra e mostra
+        // sequência + cliente + regra no cabeçalho, para o pessoal da
+        // coleta física saber de quem são as caixas.
+        map.setClientRuleDescription(
+                "validade mínima de " + percentual.get() + "% da vida útil"
+                        + (category != null && category.getCategoryName() != null
+                        ? " (" + category.getCategoryName() + ")" : "")
+                        + " (mín. " + minimumDays + " dias a vencer)");
+
         List<Pallet> loadedPallets = loadPallets(order, importPallet);
         int stockBoxes = 0;
         for (Pallet pallet : loadedPallets) {
@@ -755,7 +765,7 @@ public class ClientStrategy implements PickingStrategy {
         if (importPallet == null) {
             return loaded;
         }
-        List<Pallet> pallets = importPallet.palletLoadAll(order.etiquetteCode);
+        List<Pallet> pallets = importPallet.palletLoadAll(order.getProduct());
         if (pallets == null) {
             return loaded;
         }

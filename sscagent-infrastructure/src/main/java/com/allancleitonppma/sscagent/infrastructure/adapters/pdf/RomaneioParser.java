@@ -168,6 +168,9 @@ public class RomaneioParser {
                 ).text()
         );
 
+        order.sequence = Integer.parseInt(
+                findValue(elements, "Sequência:", 91f, 143f).text());
+
         order.orderId = Long.parseLong(
                 findValue(
                         elements,

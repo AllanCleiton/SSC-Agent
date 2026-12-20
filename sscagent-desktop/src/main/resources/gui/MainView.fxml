@@ -12,7 +12,7 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane minHeight="560.0" minWidth="880.0" prefHeight="560.0" prefWidth="880.0" stylesheets="@../css/style.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.MainViewController">
+<BorderPane minHeight="560.0" minWidth="880.0" prefHeight="560.0" prefWidth="880.0" stylesheets="@../css/style.css" xmlns="http://javafx.com/javafx/21.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.MainViewController">
         <!-- =====================================================
          TOPO
          ===================================================== -->

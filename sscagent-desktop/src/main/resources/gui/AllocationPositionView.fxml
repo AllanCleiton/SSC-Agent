@@ -10,7 +10,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox fx:id="allocationProduct" alignment="CENTER" HBox.hgrow="SOMETIMES" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.AllocationPositionController">
+<VBox fx:id="allocationProduct" alignment="CENTER" HBox.hgrow="SOMETIMES" xmlns="http://javafx.com/javafx/21.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.AllocationPositionController">
     <children>
         <Label prefHeight="17.0" prefWidth="352.0" styleClass="stock-header" text="CAMARA 03 RUA 14" VBox.vgrow="ALWAYS">
          <font>

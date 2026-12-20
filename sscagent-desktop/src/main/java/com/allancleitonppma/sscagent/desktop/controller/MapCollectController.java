@@ -1,5 +1,8 @@
 package com.allancleitonppma.sscagent.desktop.controller;
 
+import com.allancleitonppma.sscagent.application.services.CollectionMapFormatter;
+import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
+import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
@@ -12,10 +15,6 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
-
-import com.allancleitonppma.sscagent.application.services.CollectionMapFormatter;
-import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
-import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 
 public class MapCollectController implements Initializable {
     @FXML
@@ -53,6 +52,19 @@ public class MapCollectController implements Initializable {
 
     }
 
+
+    @Override
+    public void initialize(URL url, ResourceBundle resourceBundle) {
+    }
+
+    /**
+     * Mostra os mapas gerados, um cartão por mapa. O texto das posições
+     * vem do {@link CollectionMapFormatter}: mapa comum sai no formato
+     * compacto de sempre e mapa especial — pedido com condição ou
+     * cliente com regra — sai com o cabeçalho de pedido especial
+     * (sequência, cliente, condição/regra) e a validade por posição,
+     * para o pessoal da coleta física saber de quem são as caixas.
+     */
     public void showMaps(List<PickingMap> maps) throws IOException {
         paneMapCollect.getChildren().clear();
         paneAddressMap.getChildren().clear();
@@ -72,14 +84,24 @@ public class MapCollectController implements Initializable {
                     ? map.getBoxes().size() : map.getPlannedBoxes();
 
             String pending = "";
-            if (map.getRequestedBoxes() == null) {
+            if (map.getRequestedBoxes() == null && map.getBoxes().isEmpty()) {
                 pending = "sem caixa de referência";
-            } else if (planned < map.getRequestedBoxes()) {
+            } else if (map.getRequestedBoxes() != null
+                    && planned < map.getRequestedBoxes()) {
                 pending = "faltam " + (map.getRequestedBoxes() - planned) + "cx";
+            } else if (map.getDeficit() != null && map.getDeficit() > 0) {
+                pending = "faltam " + map.getDeficit().intValue() + "cx";
             }
 
-            String condition = order == null || order.getCondition() == null
-                    || order.getCondition().equals("null") ? "" : order.getCondition();
+            String condition = "";
+            if (order != null && order.getCondition() != null
+                    && !order.getCondition().isBlank()
+                    && !order.getCondition().equals("null")) {
+                condition = order.getCondition();
+            } else if (map.getClientRuleDescription() != null
+                    && !map.getClientRuleDescription().isBlank()) {
+                condition = "Regra do cliente: " + map.getClientRuleDescription();
+            }
 
             addMapCollect(
                     "Mapa: " + numero++,
@@ -108,26 +130,6 @@ public class MapCollectController implements Initializable {
         }
 
         configToggleButtons();
-    }
-
-    @Override
-    public void initialize(URL url, ResourceBundle resourceBundle) {
-    }
-
-    /*===========================================================
-        INICIALIZA OS COMPONETES DA TELA
-    * ==========================================================*/
-    private void initializeNodes() throws IOException {
-        addMapCollect(
-                "Mapa: 01234",
-                "Produto: 11046",
-                "150 Caixas",
-                "",
-                "",
-                "Posições: Cam 3 Rua 14= 1A 2A 3A -> 14cx"
-        );
-
-
     }
 
 

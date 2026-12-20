@@ -1,5 +1,6 @@
 package com.allancleitonppma.sscagent.application.services;
 
+import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderIdentity;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
@@ -11,6 +12,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Formata os mapas gerados no estilo compacto de coleta:
@@ -34,6 +37,30 @@ import java.util.Map;
  * colchetes, ex.: {@code 11046[8] 5cx Cam 3 Rua 11 = 1C->5cx}.
  * Tamanhos diferentes do 11046 saem em linhas separadas.
  *
+ * Mapa especial — pedido com condição (ConditionStrategy) ou cliente
+ * com regra de coleta (ClientStrategy, identificada pelo carimbo
+ * {@code clientRuleDescription} do PickingMap) — sai em bloco próprio,
+ * com a identidade do pedido no cabeçalho, para o pessoal da coleta
+ * física saber de quem são as caixas:
+ *
+ * <pre>
+ * *PEDIDO ESPECIAL
+ * SEQUENCIA: 6
+ * CLIENTE: 874544
+ * CONDIÇÃO: DIAS &gt;= 39
+ * ---------------------------------------------------------------------
+ * 5009       38cx    Cam 5  Rua 14 = 2B-&gt;12cx  val. 25/01/2027
+ *                            Rua 15 = 7A-&gt;26cx  val. 25/01/2027
+ * </pre>
+ *
+ * No bloco especial toda posição sai com seta e quantidade, seguida
+ * da validade das caixas daquela posição (agrupando também pela
+ * validade: mesma rua com validades diferentes vira linhas
+ * separadas). Continuação na mesma câmara indenta até a rua; câmara
+ * nova volta a mostrar "Cam n Rua n". Cliente com regra em várias
+ * sequências lista todas no cabeçalho (SEQUENCIAS: 6, 7). Mapa comum
+ * não muda: continua nas seções empilhadeira/chão, sem cabeçalho.
+ *
  * Mapa coletado caixa a caixa (ConditionStrategy) não tem palete,
  * mas cada caixa carrega o endereço dela: as caixas são agrupadas
  * por posição e toda posição sai com seta e quantidade, porque
@@ -44,6 +71,7 @@ public class CollectionMapFormatter {
     public String format(List<PickingMap> pickingMaps) {
         List<SectionLine> forklift = new ArrayList<>();
         List<SectionLine> ground = new ArrayList<>();
+        List<PickingMap> special = new ArrayList<>();
         List<String> pending = new ArrayList<>();
 
         if (pickingMaps != null) {
@@ -54,7 +82,11 @@ public class CollectionMapFormatter {
                 // caixas), a segunda cópia é ignorada — senão cada
                 // linha duplica e o total dobra.
                 if (pickingMap != null && seenMaps.add(signatureOf(pickingMap))) {
-                    collect(pickingMap, forklift, ground, pending);
+                    if (isSpecial(pickingMap)) {
+                        special.add(pickingMap);
+                    } else {
+                        collect(pickingMap, forklift, ground, pending);
+                    }
                 }
             }
         }
@@ -65,6 +97,13 @@ public class CollectionMapFormatter {
         StringBuilder text = new StringBuilder();
         appendSection(text, "Separação da Empilhadeira.", forklift);
         appendSection(text, "Separação do chão.", ground);
+        for (PickingMap pickingMap : special) {
+            if (!text.isEmpty()) {
+                text.append(System.lineSeparator());
+            }
+            text.append(formatSpecial(pickingMap))
+                    .append(System.lineSeparator());
+        }
 
         if (!pending.isEmpty()) {
             if (!text.isEmpty()) {
@@ -87,6 +126,17 @@ public class CollectionMapFormatter {
      */
     private String signatureOf(PickingMap pickingMap) {
         StringBuilder signature = new StringBuilder(codeOf(pickingMap));
+        // Identidade entra na assinatura: dois pedidos especiais do
+        // mesmo produto, de sequências diferentes, são coletas
+        // diferentes e nunca se apagam como duplicados.
+        for (OrderIdentity identity : identitiesOf(pickingMap)) {
+            signature.append("|seq=").append(identity.sequence())
+                    .append(":cli=").append(identity.customerId());
+        }
+        InterpretedOrder firstOrder = firstOrder(pickingMap);
+        signature.append("|cond=")
+                .append(firstOrder == null ? null : firstOrder.getCondition())
+                .append("|regra=").append(pickingMap.getClientRuleDescription());
         signature.append('|').append(pickingMap.getRequestedBoxes());
         signature.append('|').append(pickingMap.getPlannedBoxes());
 
@@ -118,6 +168,308 @@ public class CollectionMapFormatter {
         return signature.toString();
     }
 
+    // ------------------------------------------------------------------
+    // Mapa especial: condição do pedido ou cliente com regra
+    // ------------------------------------------------------------------
+
+    /**
+     * Especial é o mapa de pedido com condição (expressão interpretada
+     * ou texto de condição) ou o mapa carimbado pela ClientStrategy
+     * com a descrição da regra do cliente. O resto é mapa comum.
+     */
+    private boolean isSpecial(PickingMap pickingMap) {
+        if (pickingMap.getClientRuleDescription() != null
+                && !pickingMap.getClientRuleDescription().isBlank()) {
+            return true;
+        }
+        InterpretedOrder order = firstOrder(pickingMap);
+        return order != null
+                && (order.getExpression() != null
+                || meaningfulCondition(order.getCondition()) != null);
+    }
+
+    private InterpretedOrder firstOrder(PickingMap pickingMap) {
+        if (pickingMap.getOrders() == null || pickingMap.getOrders().isEmpty()) {
+            return null;
+        }
+        return pickingMap.getOrders().get(0);
+    }
+
+    private String meaningfulCondition(String condition) {
+        if (condition == null || condition.isBlank()
+                || condition.equals("null")) {
+            return null;
+        }
+        return condition.trim();
+    }
+
+    /**
+     * Identidades (sequência + cliente) de todos os pedidos do mapa,
+     * sem repetir. Item antigo, sem lista de identidades, cai para os
+     * campos singulares do pedido.
+     */
+    private List<OrderIdentity> identitiesOf(PickingMap pickingMap) {
+        List<OrderIdentity> identities = new ArrayList<>();
+        if (pickingMap.getOrders() == null) {
+            return identities;
+        }
+        for (InterpretedOrder order : pickingMap.getOrders()) {
+            if (order == null) {
+                continue;
+            }
+            if (order.getIdentities() != null && !order.getIdentities().isEmpty()) {
+                for (OrderIdentity identity : order.getIdentities()) {
+                    if (identity != null && !identities.contains(identity)) {
+                        identities.add(identity);
+                    }
+                }
+            } else if (order.getSequence() != null || order.getCustomerId() != null) {
+                OrderIdentity identity = new OrderIdentity(
+                        order.getSequence(), order.getCustomerId());
+                if (!identities.contains(identity)) {
+                    identities.add(identity);
+                }
+            }
+        }
+        return identities;
+    }
+
+    private String formatSpecial(PickingMap pickingMap) {
+        String code = codeOf(pickingMap);
+        InterpretedOrder order = firstOrder(pickingMap);
+        List<OrderIdentity> identities = identitiesOf(pickingMap);
+
+        List<String> sequences = new ArrayList<>();
+        List<String> customers = new ArrayList<>();
+        for (OrderIdentity identity : identities) {
+            if (identity.sequence() != null
+                    && !sequences.contains(String.valueOf(identity.sequence()))) {
+                sequences.add(String.valueOf(identity.sequence()));
+            }
+            if (identity.customerId() != null
+                    && !customers.contains(String.valueOf(identity.customerId()))) {
+                customers.add(String.valueOf(identity.customerId()));
+            }
+        }
+
+        StringBuilder text = new StringBuilder();
+        text.append("*PEDIDO ESPECIAL").append(System.lineSeparator());
+        if (!sequences.isEmpty()) {
+            text.append(sequences.size() == 1 ? "SEQUENCIA: " : "SEQUENCIAS: ")
+                    .append(String.join(", ", sequences))
+                    .append(System.lineSeparator());
+        }
+        if (!customers.isEmpty()) {
+            text.append(customers.size() == 1 ? "CLIENTE: " : "CLIENTES: ")
+                    .append(String.join(", ", customers))
+                    .append(System.lineSeparator());
+        }
+        String condition = order == null
+                ? null : meaningfulCondition(order.getCondition());
+        if (condition != null) {
+            text.append("CONDIÇÃO: ").append(condition)
+                    .append(System.lineSeparator());
+        } else if (pickingMap.getClientRuleDescription() != null
+                && !pickingMap.getClientRuleDescription().isBlank()) {
+            text.append("REGRA DO CLIENTE: ")
+                    .append(pickingMap.getClientRuleDescription().trim())
+                    .append(System.lineSeparator());
+        }
+        text.append("-".repeat(69)).append(System.lineSeparator());
+
+        List<SpecialLine> lines = specialLines(pickingMap, code);
+        if (lines.isEmpty()) {
+            text.append(code).append("  ")
+                    .append(pendingWithoutPallets(pickingMap, code)
+                            .substring(code.length()).trim());
+            return text.toString();
+        }
+
+        int totalBoxes = 0;
+        for (SpecialLine line : lines) {
+            totalBoxes += line.boxes;
+        }
+
+        boolean showValidity =
+                (pickingMap.getClientRuleDescription() != null
+                        && !pickingMap.getClientRuleDescription().isBlank())
+                        || (condition != null
+                        && condition.toUpperCase()
+                        .matches(".*\\b(DIAS|VAL|PRO)\\b.*"));
+
+        lines.sort(Comparator
+                .comparingInt((SpecialLine line) -> numberIn(line.zone))
+                .thenComparingInt(line -> numberIn(line.street))
+                .thenComparing(line -> line.validity,
+                        Comparator.nullsLast(String::compareTo)));
+
+        String previousZone = null;
+        boolean first = true;
+        for (SpecialLine line : lines) {
+            line.positions.sort(Comparator
+                    .comparingInt(Position::level)
+                    .thenComparing(Position::module,
+                            Comparator.nullsLast(String::compareTo)));
+            String positions = String.join(" ",
+                    line.positions.stream().map(Position::text).toList());
+            String validity = !showValidity || line.validity == null
+                    ? "" : "  val. " + line.validity;
+
+            if (first) {
+                text.append(String.format("%-10s %-7s Cam %d  Rua %d = %s%s",
+                        line.displayCode, totalBoxes + "cx",
+                        numberIn(line.zone), numberIn(line.street),
+                        positions, validity));
+                first = false;
+            } else if (line.zone != null && line.zone.equals(previousZone)) {
+                // Mesma câmara: indenta até a coluna da rua.
+                text.append(" ".repeat(26))
+                        .append("Rua ").append(numberIn(line.street))
+                        .append(" = ").append(positions).append(validity);
+            } else {
+                text.append(System.lineSeparator());
+                text.append(" ".repeat(19))
+                        .append("Cam ").append(numberIn(line.zone))
+                        .append("  Rua ").append(numberIn(line.street))
+                        .append(" = ").append(positions).append(validity);
+            }
+            text.append(System.lineSeparator());
+            previousZone = line.zone;
+        }
+
+        if (pickingMap.getDeficit() != null && pickingMap.getDeficit() > 0) {
+            text.append(code).append("  faltam ")
+                    .append(formatNumber(pickingMap.getDeficit())).append("cx")
+                    .append(System.lineSeparator());
+        }
+        return text.toString().stripTrailing();
+    }
+
+    /**
+     * Linhas do bloco especial agrupadas por câmara/rua/validade (e
+     * tamanho, no 11046). Mapa por caixas agrupa as caixas coletadas;
+     * mapa por paletes usa cada palete como posição, com a quantidade
+     * a tirar e a validade das caixas dele — sem caixa conhecida no
+     * palete, a validade sai em dias a vencer do próprio palete.
+     */
+    private List<SpecialLine> specialLines(PickingMap pickingMap, String code) {
+        Map<String, SpecialLine> linesByKey = new LinkedHashMap<>();
+        Map<String, Map<String, Integer>> boxesByLineAndPosition =
+                new LinkedHashMap<>();
+
+        if (pickingMap.getPallets() != null && !pickingMap.getPallets().isEmpty()) {
+            for (Pallet pallet : pickingMap.getPallets()) {
+                if (pallet == null) {
+                    continue;
+                }
+                ParsedAddress address = parseAddress(pallet.getAddress());
+                if (address == null) {
+                    continue;
+                }
+                boolean partial = isPartial(pickingMap, pallet);
+                int boxes = partial && pickingMap.getQuantityToRemove() != null
+                        ? pickingMap.getQuantityToRemove()
+                        : pallet.getExpectedBoxCount();
+                String displayCode = displayCode(pickingMap, code, packagesOf(pallet));
+                String validity = palletValidity(pallet);
+                String key = displayCode + "|" + address.zone() + "|"
+                        + address.street() + "|" + validity;
+                linesByKey.computeIfAbsent(key, ignored -> new SpecialLine(
+                        displayCode, address.zone(), address.street(), validity));
+                boxesByLineAndPosition
+                        .computeIfAbsent(key, ignored -> new LinkedHashMap<>())
+                        .merge(address.level() + "|" + address.module(),
+                                boxes, Integer::sum);
+            }
+        } else if (pickingMap.getBoxes() != null) {
+            for (StockBox box : pickingMap.getBoxes()) {
+                ParsedAddress address = box == null
+                        ? null : parseAddress(box.getAddress());
+                if (address == null) {
+                    continue;
+                }
+                String displayCode = displayCode(pickingMap, code, box.getPackages());
+                String validity = boxValidity(box);
+                String key = displayCode + "|" + address.zone() + "|"
+                        + address.street() + "|" + validity;
+                linesByKey.computeIfAbsent(key, ignored -> new SpecialLine(
+                        displayCode, address.zone(), address.street(), validity));
+                boxesByLineAndPosition
+                        .computeIfAbsent(key, ignored -> new LinkedHashMap<>())
+                        .merge(address.level() + "|" + address.module(),
+                                1, Integer::sum);
+            }
+        }
+
+        List<SpecialLine> lines = new ArrayList<>();
+        for (Map.Entry<String, SpecialLine> entry : linesByKey.entrySet()) {
+            SpecialLine line = entry.getValue();
+            for (Map.Entry<String, Integer> position
+                    : boxesByLineAndPosition.get(entry.getKey()).entrySet()) {
+                String[] parts = position.getKey().split("\\|", -1);
+                int level = Integer.parseInt(parts[0]);
+                String module = parts.length > 1 ? parts[1] : "";
+                int boxes = position.getValue();
+                line.boxes += boxes;
+                line.positions.add(new Position(level, module,
+                        positionName(level, module) + "->" + boxes + "cx"));
+            }
+            lines.add(line);
+        }
+        return lines;
+    }
+
+    private static final DateTimeFormatter VALIDITY_FORMAT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private String boxValidity(StockBox box) {
+        LocalDate expiration = box == null ? null : box.getExpirationDate();
+        return expiration == null ? null : expiration.format(VALIDITY_FORMAT);
+    }
+
+    /**
+     * Validade do palete: a data das caixas dele, quando conhecidas
+     * (a mais velha primeiro; faixa quando há mais de uma). Sem caixa
+     * conhecida, os dias a vencer do palete — que pela regra do
+     * estoque são os da caixa mais velha dele.
+     */
+    private String palletValidity(Pallet pallet) {
+        java.util.TreeSet<LocalDate> dates = new java.util.TreeSet<>();
+        if (pallet.getBoxes() != null) {
+            for (StockBox box : pallet.getBoxes()) {
+                if (box != null && box.getExpirationDate() != null) {
+                    dates.add(box.getExpirationDate());
+                }
+            }
+        }
+        if (dates.size() == 1) {
+            return dates.first().format(VALIDITY_FORMAT);
+        }
+        if (dates.size() > 1) {
+            return dates.first().format(VALIDITY_FORMAT)
+                    + " a " + dates.last().format(VALIDITY_FORMAT);
+        }
+        return pallet.getDaysToExpire() + " dias a vencer";
+    }
+
+    private static final class SpecialLine {
+        private final String displayCode;
+        private final String zone;
+        private final String street;
+        private final String validity;
+        private final List<Position> positions = new ArrayList<>();
+        private int boxes;
+
+        private SpecialLine(String displayCode, String zone,
+                            String street, String validity) {
+            this.displayCode = displayCode;
+            this.zone = zone;
+            this.street = street;
+            this.validity = validity;
+        }
+    }
+
+
     private void collect(
             PickingMap pickingMap,
             List<SectionLine> forklift,
@@ -143,18 +495,22 @@ public class CollectionMapFormatter {
                 continue;
             }
 
-            Address address = pallet.getAddress();
-            int level = numberIn(address.getLevel());
+            ParsedAddress address = parseAddress(pallet.getAddress());
+            if (address == null) {
+                pending.add(code + "  palete sem endereço");
+                continue;
+            }
+            int level = address.level();
             boolean isGround = level == 1;
             String displayCode = displayCode(pickingMap, code, packagesOf(pallet));
             String key = (isGround ? "ground" : "forklift")
                     + "|" + displayCode
-                    + "|" + address.getZone()
-                    + "|" + address.getStreet();
+                    + "|" + address.zone()
+                    + "|" + address.street();
 
             SectionLine line = linesBySectionAndStreet.computeIfAbsent(
                     key,
-                    ignored -> new SectionLine(displayCode, address.getZone(), address.getStreet())
+                    ignored -> new SectionLine(displayCode, address.zone(), address.street())
             );
 
             boolean partial = isPartial(pickingMap, pallet);
@@ -165,10 +521,10 @@ public class CollectionMapFormatter {
             line.boxes += boxes;
             line.positions.add(new Position(
                     level,
-                    address.getModule(),
+                    address.module(),
                     partial && boxes < pallet.getExpectedBoxCount()
-                            ? positionName(level, address.getModule()) + "->" + boxes + "cx"
-                            : positionName(level, address.getModule())
+                            ? positionName(level, address.module()) + "->" + boxes + "cx"
+                            : positionName(level, address.module())
             ));
         }
 
