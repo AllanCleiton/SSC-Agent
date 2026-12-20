@@ -334,7 +334,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     public void initialize(URL url, ResourceBundle resourceBundle) {
 
         initializeNodes();
-
+        tableViewOrderCharge.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         btnConsolidate.setDisable(true);
 
     }
