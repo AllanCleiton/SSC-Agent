@@ -63,6 +63,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     @FXML
     private TableColumn<OrderDTO,String> tableColumnInstruction;
     @FXML
+    private TableColumn<OrderDTO, String> colSequence;
+    @FXML
     private TableView<OrderDTO> tableViewOrderCharge = new TableView<>();
 
     private List<DataChangeListener> listers = new ArrayList<>();
@@ -170,6 +172,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             ObservableList<OrderDTO> orderDTOS = FXCollections.observableArrayList(consolidateOrders.stream().map(orderPreview1 -> new OrderDTO(
                     orderPreview1.getId(),
+                    sequencesOf(orderPreview1),
                     orderPreview1.getEtiquetteCode(),
                     String.valueOf(orderPreview1.getNeed()),
                     orderPreview1.getCondition(),
@@ -254,6 +257,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             ObservableList<OrderDTO> orderDTOS = FXCollections.observableArrayList(orders.stream().map(orderPreview1 -> new OrderDTO(
                     orderPreview1.getId(),
+                    sequencesOf(orderPreview1),
                     orderPreview1.getEtiquetteCode(),
                     String.valueOf(orderPreview1.getNeed()),
                     orderPreview1.getCondition(),
@@ -342,7 +346,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         tableColumNeed.setCellValueFactory(new PropertyValueFactory<>("need"));
         tableColumnCondition.setCellValueFactory(new PropertyValueFactory<>("condition"));
         tableColumnInstruction.setCellValueFactory(new PropertyValueFactory<>("instruction"));
-
+        colSequence.setCellValueFactory(new PropertyValueFactory<>("sequence"));
 
         tableViewOrderCharge.setOnMouseClicked(event -> {
             if (event.getClickCount() == 2) {
@@ -361,9 +365,24 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         listers.add(lister);
     }
 
+    private String sequencesOf(OrderPreview orderPreview) {
+        if (orderPreview.getIdentities() == null
+                || orderPreview.getIdentities().isEmpty()) {
+            return orderPreview.getSequence() == null
+                    ? "" : String.valueOf(orderPreview.getSequence());
+        }
+        return orderPreview.getIdentities().stream()
+                .map(identity -> identity.sequence())
+                .filter(sequence -> sequence != null)
+                .distinct()
+                .map(String::valueOf)
+                .collect(java.util.stream.Collectors.joining(", "));
+    }
+
     private void upDateTableVew(){
         ObservableList<OrderDTO> orderDTOS = FXCollections.observableArrayList(orders.stream().map(orderPreview1 -> new OrderDTO(
                 orderPreview1.getId(),
+                sequencesOf(orderPreview1),
                 orderPreview1.getEtiquetteCode(),
                 String.valueOf(orderPreview1.getNeed()),
                 orderPreview1.getCondition(),
@@ -402,6 +421,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                         orders.stream()
                                 .map(orderPreview1 -> new OrderDTO(
                                         orderPreview1.getId(),
+                                        sequencesOf(orderPreview1),
                                         orderPreview1.getEtiquetteCode(),
                                         String.valueOf(orderPreview1.getNeed()),
                                         orderPreview1.getCondition(),
@@ -430,6 +450,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                             orders.stream()
                                     .map(orderPreview1 -> new OrderDTO(
                                             orderPreview1.getId(),
+                                            sequencesOf(orderPreview1),
                                             orderPreview1.getEtiquetteCode(),
                                             String.valueOf(orderPreview1.getNeed()),
                                             orderPreview1.getCondition(),
