@@ -6,6 +6,8 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -31,7 +33,7 @@
 
     <HBox alignment="CENTER_LEFT" spacing="10" styleClass="selection-bar" VBox.vgrow="SOMETIMES">
 
-        <Label fx:id="lbSelectedMap" styleClass="selected-pallet" text="MAPA: ----">
+        <Label fx:id="lbSelectedMap" styleClass="selected-pallet" text="MAPA: ----" minWidth="130" prefWidth="130" maxWidth="130">
             <font>
                 <Font size="14.0" />
             </font>
@@ -53,7 +55,7 @@
                 <Font size="14.0" />
             </font>
         </Label>
-        <Label fx:id="lbSelectedQuantity" styleClass="selected-quantity" text="0">
+        <Label fx:id="lbSelectedQuantity" styleClass="selected-quantity" text="0" minWidth="64" prefWidth="64" maxWidth="64" alignment="CENTER_RIGHT">
             <font>
                 <Font size="14.0" />
             </font>
@@ -63,14 +65,14 @@
                 <Font size="14.0" />
             </font>
         </Label>
-        <Label fx:id="lbDifference" styleClass="quantity-label" text="0">
+        <Label fx:id="lbDifference" styleClass="quantity-label" text="0" minWidth="86" prefWidth="86" maxWidth="86" alignment="CENTER_RIGHT">
             <font>
                 <Font size="14.0" />
             </font>
         </Label>
 
-        <Button fx:id="btnLoadMatrix" styleClass="action-button" text="Carregar" onAction="#onLoadMatrixAction" />
-        <Button fx:id="btnApplyMap" styleClass="action-button" text="Aplicar ao mapa" onAction="#onApplyMapAction" />
+        <Button fx:id="btnLoadMatrix" styleClass="action-button" text="Carregar" minWidth="96" prefWidth="96" maxWidth="96" onAction="#onLoadMatrixAction" />
+        <Button fx:id="btnApplyMap" styleClass="action-button" text="Aplicar ao mapa" minWidth="140" prefWidth="140" maxWidth="140" onAction="#onApplyMapAction" />
         <opaqueInsets>
             <Insets />
         </opaqueInsets>
@@ -85,14 +87,18 @@
          ÁREA PRINCIPAL
          ========================================================= -->
 
-    <HBox spacing="8" VBox.vgrow="ALWAYS">
+    <GridPane hgap="8" VBox.vgrow="ALWAYS">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="40" minWidth="260" hgrow="ALWAYS" fillWidth="true" />
+            <ColumnConstraints percentWidth="60" minWidth="360" hgrow="ALWAYS" fillWidth="true" />
+        </columnConstraints>
 
         <!-- =====================================================
              COLUNA 1
              MAPAS DE SEPARAÇÃO
              ===================================================== -->
 
-        <VBox minWidth="260" prefWidth="360" maxWidth="480" spacing="5" HBox.hgrow="ALWAYS">
+        <VBox minWidth="260" spacing="5" GridPane.columnIndex="0" GridPane.fillWidth="true" GridPane.fillHeight="true">
 
             <HBox VBox.vgrow="SOMETIMES">
                 <Label styleClass="section-title" text="Mapas de separação" />
@@ -113,7 +119,7 @@
              ESTOQUE / MATRIZ DE CÂMARAS E RUAS
              ===================================================== -->
 
-        <VBox minWidth="320" prefWidth="520" spacing="5" HBox.hgrow="ALWAYS">
+        <VBox minWidth="360" spacing="5" GridPane.columnIndex="1" GridPane.fillWidth="true" GridPane.fillHeight="true">
 
             <HBox alignment="CENTER_LEFT">
                 <Label fx:id="lbChamberName" styleClass="section-title" text="Estoque" />
@@ -139,6 +145,6 @@
 
         </VBox>
 
-    </HBox>
+    </GridPane>
 
 </VBox>

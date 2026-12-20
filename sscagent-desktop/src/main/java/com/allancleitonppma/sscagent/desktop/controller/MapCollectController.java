@@ -380,14 +380,15 @@ public class MapCollectController implements Initializable {
         // Grade centralizada com teto de largura: em janela menor
         // as colunas acompanham o painel; maximizada, param de
         // esticar em vez de virar células gigantes com o conteúdo
-        // encostado na esquerda.
+        // encostado na esquerda. Colunas mais estreitas e altura
+        // mínima maior deixam cada posição mais quadrada.
         grid.setAlignment(javafx.geometry.Pos.CENTER);
-        grid.setMaxWidth(563);
+        grid.setMaxWidth(603);
         for (int col = 0; col < 3; col++) {
             ColumnConstraints column = new ColumnConstraints();
             column.setMinWidth(105);
-            column.setPrefWidth(170);
-            column.setMaxWidth(185);
+            column.setPrefWidth(175);
+            column.setMaxWidth(195);
             column.setHgrow(Priority.ALWAYS);
             column.setFillWidth(true);
             grid.getColumnConstraints().add(column);
@@ -407,12 +408,12 @@ public class MapCollectController implements Initializable {
             }
         }
 
-        header.setMaxWidth(563);
+        header.setMaxWidth(603);
         header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         VBox block = new VBox(4, header, grid);
         block.setAlignment(javafx.geometry.Pos.TOP_CENTER);
         block.setFillWidth(true);
-        block.setMaxWidth(563);
+        block.setMaxWidth(603);
         block.setPadding(new Insets(4, 0, 10, 0));
         return block;
     }
@@ -421,9 +422,13 @@ public class MapCollectController implements Initializable {
         ToggleButton button = new ToggleButton(position + "\nvazio");
         button.setDisable(true);
         button.getStyleClass().addAll("stock-position", "empty-position");
-        button.setMaxSize(185, Double.MAX_VALUE);
+        button.setMaxSize(145, Double.MAX_VALUE);
+        button.setMinHeight(108);
+        button.setPrefHeight(108);
         GridPane.setFillWidth(button, true);
         GridPane.setHgrow(button, Priority.ALWAYS);
+        GridPane.setFillHeight(button, true);
+        GridPane.setVgrow(button, Priority.ALWAYS);
         return button;
     }
 
@@ -458,6 +463,7 @@ public class MapCollectController implements Initializable {
 
         Label title = new Label(position + "  "
                 + normalizeCode(pallet.getProductCode()));
+        title.getStyleClass().add("position-title");
         Label boxes = new Label(total + "cx  "
                 + pallet.getDaysToExpire() + "d");
         Label palletLabel = new Label("palete "
@@ -478,9 +484,13 @@ public class MapCollectController implements Initializable {
         ToggleButton button = new ToggleButton();
         button.setGraphic(content);
         button.getStyleClass().add("stock-position");
-        button.setMaxSize(185, Double.MAX_VALUE);
+        button.setMaxSize(145, Double.MAX_VALUE);
+        button.setMinHeight(108);
+        button.setPrefHeight(108);
         GridPane.setFillWidth(button, true);
         GridPane.setHgrow(button, Priority.ALWAYS);
+        GridPane.setFillHeight(button, true);
+        GridPane.setVgrow(button, Priority.ALWAYS);
         button.setSelected(inMap && sameProduct && !boxMap);
 
         PositionCell cell = new PositionCell(pallet, button, quantityField,
@@ -601,13 +611,13 @@ public class MapCollectController implements Initializable {
                 "difference-error", "difference-warning");
         boolean overGoal = goal != null && selected > goal;
         if (goal == null) {
-            lbDifference.setText("quantidade inválida");
+            lbDifference.setText("inválida");
             lbDifference.getStyleClass().add("difference-error");
         } else if (overGoal) {
-            lbDifference.setText("passa " + (selected - goal) + "cx");
+            lbDifference.setText("+" + (selected - goal) + "cx");
             lbDifference.getStyleClass().add("difference-error");
         } else if (selected < goal) {
-            lbDifference.setText("faltam " + (goal - selected) + "cx");
+            lbDifference.setText("-" + (goal - selected) + "cx");
             lbDifference.getStyleClass().add("difference-warning");
         } else {
             lbDifference.setText("0");
