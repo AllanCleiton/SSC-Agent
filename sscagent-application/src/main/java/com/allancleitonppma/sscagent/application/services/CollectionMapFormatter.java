@@ -277,7 +277,17 @@ public class CollectionMapFormatter {
         }
         text.append("-".repeat(69)).append(System.lineSeparator());
 
-        List<SpecialLine> lines = specialLines(pickingMap, code);
+        // Validade só aparece (e só separa linhas) quando a condição
+        // fala de data/dias ou é regra de cliente. Condição só de PAC
+        // não mostra validade nem separa a mesma rua por validade.
+        boolean showValidity =
+                (pickingMap.getClientRuleDescription() != null
+                        && !pickingMap.getClientRuleDescription().isBlank())
+                        || (condition != null
+                        && condition.toUpperCase()
+                        .matches(".*\\b(DIAS|VAL|PRO)\\b.*"));
+
+        List<SpecialLine> lines = specialLines(pickingMap, code, showValidity);
         if (lines.isEmpty()) {
             text.append(code).append("  ")
                     .append(pendingWithoutPallets(pickingMap, code)
@@ -289,13 +299,6 @@ public class CollectionMapFormatter {
         for (SpecialLine line : lines) {
             totalBoxes += line.boxes;
         }
-
-        boolean showValidity =
-                (pickingMap.getClientRuleDescription() != null
-                        && !pickingMap.getClientRuleDescription().isBlank())
-                        || (condition != null
-                        && condition.toUpperCase()
-                        .matches(".*\\b(DIAS|VAL|PRO)\\b.*"));
 
         lines.sort(Comparator
                 .comparingInt((SpecialLine line) -> numberIn(line.zone))
@@ -352,7 +355,8 @@ public class CollectionMapFormatter {
      * a tirar e a validade das caixas dele — sem caixa conhecida no
      * palete, a validade sai em dias a vencer do próprio palete.
      */
-    private List<SpecialLine> specialLines(PickingMap pickingMap, String code) {
+    private List<SpecialLine> specialLines(PickingMap pickingMap, String code,
+                                           boolean showValidity) {
         Map<String, SpecialLine> linesByKey = new LinkedHashMap<>();
         Map<String, Map<String, Integer>> boxesByLineAndPosition =
                 new LinkedHashMap<>();
@@ -371,7 +375,7 @@ public class CollectionMapFormatter {
                         ? pickingMap.getQuantityToRemove()
                         : pallet.getExpectedBoxCount();
                 String displayCode = displayCode(pickingMap, code, packagesOf(pallet));
-                String validity = palletValidity(pallet);
+                String validity = showValidity ? palletValidity(pallet) : null;
                 String key = displayCode + "|" + address.zone() + "|"
                         + address.street() + "|" + validity;
                 linesByKey.computeIfAbsent(key, ignored -> new SpecialLine(
@@ -389,7 +393,7 @@ public class CollectionMapFormatter {
                     continue;
                 }
                 String displayCode = displayCode(pickingMap, code, box.getPackages());
-                String validity = boxValidity(box);
+                String validity = showValidity ? boxValidity(box) : null;
                 String key = displayCode + "|" + address.zone() + "|"
                         + address.street() + "|" + validity;
                 linesByKey.computeIfAbsent(key, ignored -> new SpecialLine(
