@@ -29,6 +29,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.function.Consumer;
 
 public class OrderChargeFileController implements Initializable, DataChangeListener {
 
@@ -71,6 +72,12 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     private List<ClientCondition> clientConditions = null;
 
     private Set<Long> customerIdsComRegra = new HashSet<>();
+
+    private Consumer<List<PickingMap>> onMapsGenerated;
+
+    public void setOnMapsGenerated(Consumer<List<PickingMap>> onMapsGenerated) {
+        this.onMapsGenerated = onMapsGenerated;
+    }
 
     private void loadIdClients() throws IOException {
 
@@ -127,7 +134,6 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             generateCollectionMap.toGenerate(interpretedOrders);
 
-            generateCollectionMap.toGenerate(interpretedOrders);
             Map<String, String> lastPallets = new HashMap<>();
             for( PickingMap map : generateCollectionMap.getGeneratedMaps()){
                 if(map.getPalletToRemoveBoxes() == null)
@@ -139,6 +145,10 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             System.out.println(new CollectionMapFormatter()
                     .format(generateCollectionMap.getGeneratedMaps()));
+
+            if (onMapsGenerated != null) {
+                onMapsGenerated.accept(generateCollectionMap.getGeneratedMaps());
+            }
 
         } catch (IOException e) {
             e.printStackTrace();

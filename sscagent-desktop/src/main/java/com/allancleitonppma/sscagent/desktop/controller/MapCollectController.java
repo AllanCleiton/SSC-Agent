@@ -5,7 +5,6 @@ import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.scene.Node;
 import javafx.scene.control.*;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 import java.io.IOException;
@@ -13,6 +12,10 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
+
+import com.allancleitonppma.sscagent.application.services.CollectionMapFormatter;
+import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
+import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 
 public class MapCollectController implements Initializable {
     @FXML
@@ -39,6 +42,8 @@ public class MapCollectController implements Initializable {
         controller.getLbMapID().setText(mapId);
         controller.getLbMapProduct().setText(product);
         controller.getLbQuantity().setText(quantity);
+        controller.getLbPending().setText(lbPending);
+        controller.getLbCondition().setText(lbCondition);
         controller.getLbMapPositions().setText(lbMapPositions);
 
 
@@ -48,27 +53,49 @@ public class MapCollectController implements Initializable {
 
     }
 
+    public void showMaps(List<PickingMap> maps) throws IOException {
+        paneMapCollect.getChildren().clear();
+        paneAddressMap.getChildren().clear();
+        mapCollectNodeControllers.clear();
 
-    @Override
-    public void initialize(URL url, ResourceBundle resourceBundle) {
-        try {
-            initializeNodes();
-            initializeNodes();
-            initializeNodes();
-            initializeNodes();
-            initializeNodes();
+        CollectionMapFormatter formatter = new CollectionMapFormatter();
+        int numero = 1;
 
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        for (PickingMap map : maps) {
+            InterpretedOrder order = map.getOrders().isEmpty() ? null : map.getOrders().get(0);
+
+            String product = order == null ? "?"
+                    : order.getEtiquetteCode() != null && !order.getEtiquetteCode().isBlank()
+                    ? order.getEtiquetteCode() : order.getProduct();
+
+            int planned = map.getPallets().isEmpty()
+                    ? map.getBoxes().size() : map.getPlannedBoxes();
+
+            String pending = "";
+            if (map.getRequestedBoxes() == null) {
+                pending = "sem caixa de referência";
+            } else if (planned < map.getRequestedBoxes()) {
+                pending = "faltam " + (map.getRequestedBoxes() - planned) + "cx";
+            }
+
+            String condition = order == null || order.getCondition() == null
+                    || order.getCondition().equals("null") ? "" : order.getCondition();
+
+            addMapCollect(
+                    "Mapa: " + numero++,
+                    "Produto: " + product,
+                    planned + " Caixas",
+                    pending,
+                    condition,
+                    formatter.format(List.of(map)).trim()
+            );
         }
 
         for (MapCollectNodeController controller : mapCollectNodeControllers) {
-
             controller.getThisToggle().selectedProperty().addListener(
                     (observable, oldValue, selected) -> {
-
                         if (selected) {
-                            for(AllocationPositionController allocationPositionController : controller.getPositonsAddress()){
+                            for (AllocationPositionController allocationPositionController : controller.getPositonsAddress()) {
                                 paneAddressMap.getChildren().add(allocationPositionController.getAllocationProduct());
                             }
                             System.out.println("Selecionado");
@@ -76,13 +103,15 @@ public class MapCollectController implements Initializable {
                             System.out.println("Desmarcado");
                             paneAddressMap.getChildren().clear();
                         }
-
                     }
             );
         }
 
-        //verifica se tem algum toggleButton presionado
         configToggleButtons();
+    }
+
+    @Override
+    public void initialize(URL url, ResourceBundle resourceBundle) {
     }
 
     /*===========================================================

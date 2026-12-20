@@ -15,6 +15,8 @@ import javafx.scene.control.TabPane;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
+import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
+import java.util.List;
 
 import java.io.IOException;
 import java.net.URL;
@@ -30,6 +32,9 @@ public class MainViewController implements Initializable {
     private Tab tabCollectMap;
     @FXML
     private TabPane tabPaneMain;
+
+    private OrderChargeFileController orderChargeFileController;
+    private MapCollectController mapCollectController;
 
     //============================================================================
     //     Variáveis responsáveis por controlar a barra de controle da janela
@@ -60,10 +65,14 @@ public class MainViewController implements Initializable {
     private double initialStageWidth;
     private double initialStageHeight;
 
-    //todo: PROVISORIO PARA CARREGAR O CONTEUDO DA ABA MAPA DE SEPARAÇÃO
+
     @FXML
     public void onSelectCollectMap() throws IOException {
-        tabCollectMap.setContent(loadView("/gui/MapCollectView.fxml"));
+        if (mapCollectController == null) {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/MapCollectView.fxml"));
+            tabCollectMap.setContent(loader.load());
+            mapCollectController = loader.getController();
+        }
     }
 
     @Override
@@ -279,7 +288,7 @@ public class MainViewController implements Initializable {
         comboBoxDataMode.getItems().add("Banco De dados");
         comboBoxDataMode.getSelectionModel().selectFirst();
         //CARREGANDO O CONTEUDO DA ABA ORDEM DE CARGA
-        tabOrderCharge.setContent(loadView(setDataModel(comboBoxDataMode.getValue())));
+        loadOrderChargeView(comboBoxDataMode.getValue());
 
 
         comboBoxDataMode.getSelectionModel()
@@ -290,7 +299,7 @@ public class MainViewController implements Initializable {
                     System.out.println("Novo valor: " + newValue);
                     try {
                         //CARREGANDO O CONTEUDO DA ABA ORDEM DE CARGA
-                        tabOrderCharge.setContent(loadView(setDataModel(newValue)));
+                        loadOrderChargeView(newValue);
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
@@ -306,6 +315,23 @@ public class MainViewController implements Initializable {
             );
 
             return loader.load();
+    }
+
+    private void loadOrderChargeView(String mode) throws IOException {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource(setDataModel(mode)));
+        tabOrderCharge.setContent(loader.load());
+        orderChargeFileController = loader.getController();
+        orderChargeFileController.setOnMapsGenerated(this::showGeneratedMaps);
+    }
+
+    private void showGeneratedMaps(List<PickingMap> maps) {
+        try {
+            onSelectCollectMap();
+            mapCollectController.showMaps(maps);
+            tabPaneMain.getSelectionModel().select(tabCollectMap);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     private String setDataModel(String mode) throws IOException {
