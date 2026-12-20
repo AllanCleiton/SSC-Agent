@@ -173,6 +173,8 @@
    ========================================================= */
 
 .stock-position {
+    -fx-max-width: 185px;
+    -fx-alignment: CENTER_LEFT;
     -fx-background-color: #252B32;
     -fx-background-radius: 6px;
     -fx-border-color: #3B444F;
@@ -192,10 +194,6 @@
     -fx-border-color: #3D8BFF;
     -fx-border-width: 1.5px;
 }
-
-/* =========================================================
-   INFORMAÇÕES DA POSIÇÃO
-   ========================================================= */
 
 .stock-position .label {
     -fx-text-fill: #A9B2BD;
@@ -224,7 +222,7 @@
 }
 
 /* =========================================================
-   ESTADO - A*
+   ESTADO - A* (de lado por enquanto, sem uso)
    ========================================================= */
 
 .stock-position.astar-selected {
@@ -238,7 +236,7 @@
 }
 
 /* =========================================================
-   ESTADO - SELEÇÃO MANUAL
+   ESTADO - SELEÇÃO MANUAL (verde)
    ========================================================= */
 
 .stock-position.manual-selected {
@@ -249,6 +247,92 @@
 .stock-position.manual-selected:selected {
     -fx-background-color: #244A36;
     -fx-border-color: #45B978;
+}
+
+/* =========================================================
+   ESTADO - ERRO (vermelho)
+   ========================================================= */
+
+.stock-position.error {
+    -fx-background-color: #3A2628;
+    -fx-border-color: #E05B61;
+}
+
+.stock-position.error:selected {
+    -fx-background-color: #452B2E;
+    -fx-border-color: #E05B61;
+}
+
+/* =========================================================
+   MATRIZ DE CÂMARAS/RUAS
+   Azul = posição original do motor (não apaga);
+   verde = seleção manual; vermelho = erro.
+   ========================================================= */
+
+.matrix-grid {
+    -fx-max-width: 563px;
+    -fx-alignment: CENTER;
+}
+
+.matrix-header {
+    -fx-text-fill: #E8EDF2;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 6px 0 2px 0;
+}
+
+.matrix-warning {
+    -fx-text-fill: #D6A94A;
+    -fx-font-size: 11px;
+    -fx-padding: 4px 0;
+}
+
+/* Posição original do motor, ainda selecionada: azul. */
+.stock-position.original-selected {
+    -fx-background-color: #263B55;
+    -fx-border-color: #3D8BFF;
+    -fx-border-width: 1.5px;
+}
+
+/* Posição original do motor desmarcada pelo usuário:
+   continua azul (não apaga), só esmaece. */
+.stock-position.original-removed {
+    -fx-background-color: #202833;
+    -fx-border-color: #3D8BFF;
+    -fx-border-width: 1.5px;
+    -fx-opacity: 0.55;
+}
+
+/* Outro produto: visível na matriz, não selecionável. */
+.stock-position.other-product {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
+}
+
+/* Posição vazia da rua. */
+.stock-position.empty-position {
+    -fx-background-color: transparent;
+    -fx-border-color: #2C333C;
+    -fx-text-fill: #5C6773;
+    -fx-font-size: 10px;
+    -fx-cursor: default;
+}
+
+.stock-position .quantity-field {
+    -fx-pref-width: 72px;
+    -fx-max-width: 90px;
+    -fx-font-size: 11px;
+    -fx-padding: 2px 4px;
+}
+
+.difference-error {
+    -fx-text-fill: #E05B61 !important;
+    -fx-font-weight: bold;
+}
+
+.difference-warning {
+    -fx-text-fill: #D6A94A !important;
+    -fx-font-weight: bold;
 }
 
 /* =========================================================

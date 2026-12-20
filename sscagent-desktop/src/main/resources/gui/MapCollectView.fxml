@@ -14,64 +14,72 @@
 <VBox prefHeight="546.0"
       prefWidth="725.0"
       stylesheets="@../css/MapaColetaView.css"
-      xmlns="http://javafx.com/javafx/25"
+      xmlns="http://javafx.com/javafx/21.0.6"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.allancleitonppma.sscagent.desktop.controller.MapCollectController">
-
 
     <padding>
         <Insets bottom="5" left="8" right="8" top="8" />
     </padding>
 
-
     <!-- =========================================================
          RODAPÉ / PALETE SELECIONADO
+         Quantidade = meta em caixas do mapa (editável);
+         Selecionado = soma das caixas das posições marcadas na matriz;
+         Diferença = quanto falta ou passa em relação à Quantidade.
          ========================================================= -->
 
     <HBox alignment="CENTER_LEFT" spacing="10" styleClass="selection-bar" VBox.vgrow="SOMETIMES">
 
-        <Label styleClass="selected-pallet" text="MAPA: 0001" HBox.hgrow="ALWAYS">
-         <font>
-            <Font size="14.0" />
-         </font></Label>
+        <Label fx:id="lbSelectedMap" styleClass="selected-pallet" text="MAPA: ----">
+            <font>
+                <Font size="14.0" />
+            </font>
+        </Label>
 
+        <Region HBox.hgrow="ALWAYS" />
+        <Label styleClass="quantity-label" text="Quantidade:">
+            <font>
+                <Font size="14.0" />
+            </font>
+        </Label>
+        <TextField fx:id="txtQtdeRequired" promptText="solicitado" prefWidth="90" maxWidth="90" minWidth="70">
+            <font>
+                <Font size="14.0" />
+            </font>
+        </TextField>
+        <Label styleClass="quantity-label" text="Selecionado:">
+            <font>
+                <Font size="14.0" />
+            </font>
+        </Label>
+        <Label fx:id="lbSelectedQuantity" styleClass="selected-quantity" text="0">
+            <font>
+                <Font size="14.0" />
+            </font>
+        </Label>
+        <Label styleClass="quantity-label" text="Diferença:">
+            <font>
+                <Font size="14.0" />
+            </font>
+        </Label>
+        <Label fx:id="lbDifference" styleClass="quantity-label" text="0">
+            <font>
+                <Font size="14.0" />
+            </font>
+        </Label>
 
-        <Label styleClass="quantity-label" text="Quantidade:" HBox.hgrow="ALWAYS">
-         <font>
-            <Font size="14.0" />
-         </font></Label>
-      <TextField fx:id="txtQtdeRequired" promptText="solicitado 34" HBox.hgrow="ALWAYS">
-         <font>
-            <Font size="14.0" />
-         </font></TextField>
-      <Label styleClass="quantity-label" text="Selecionado:" HBox.hgrow="ALWAYS">
-         <font>
-            <Font size="14.0" />
-         </font></Label>
-      <Label styleClass="quantity-label" text="34" HBox.hgrow="ALWAYS">
-         <font>
-            <Font size="14.0" />
-         </font></Label>
-      <Label styleClass="quantity-label" text="Diferença:" HBox.hgrow="ALWAYS">
-         <font>
-            <Font size="14.0" />
-         </font></Label>
-      <Label styleClass="quantity-label" text="34" HBox.hgrow="ALWAYS">
-         <font>
-            <Font size="14.0" />
-         </font></Label>
-
-        <Button styleClass="action-button" text="Carregar" />
-        <Button styleClass="action-button" text="Aplicar ao mapa" />
-      <opaqueInsets>
-         <Insets />
-      </opaqueInsets>
-      <VBox.margin>
-         <Insets bottom="10.0" />
-      </VBox.margin>
+        <Button fx:id="btnLoadMatrix" styleClass="action-button" text="Carregar" onAction="#onLoadMatrixAction" />
+        <Button fx:id="btnApplyMap" styleClass="action-button" text="Aplicar ao mapa" onAction="#onApplyMapAction" />
+        <opaqueInsets>
+            <Insets />
+        </opaqueInsets>
+        <VBox.margin>
+            <Insets bottom="10.0" />
+        </VBox.margin>
 
     </HBox>
-   <Separator prefWidth="200.0" />
+    <Separator prefWidth="200.0" />
 
     <!-- =========================================================
          ÁREA PRINCIPAL
@@ -79,76 +87,54 @@
 
     <HBox spacing="8" VBox.vgrow="ALWAYS">
 
-
         <!-- =====================================================
              COLUNA 1
              MAPAS DE SEPARAÇÃO
              ===================================================== -->
 
-        <VBox minWidth="180" prefWidth="205" spacing="5" HBox.hgrow="ALWAYS">
-
-            <!-- TÍTULO -->
+        <VBox minWidth="260" prefWidth="360" maxWidth="480" spacing="5" HBox.hgrow="ALWAYS">
 
             <HBox VBox.vgrow="SOMETIMES">
-
                 <Label styleClass="section-title" text="Mapas de separação" />
-
                 <Region HBox.hgrow="ALWAYS" />
-
                 <Label styleClass="map-count" text="1 mapas" />
-
             </HBox>
 
-            <!-- LISTA DOS MAPAS -->
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="map-scroll" VBox.vgrow="ALWAYS">
-
                 <VBox fx:id="paneMapCollect" alignment="CENTER" spacing="4" styleClass="separation-block">
-                <!--Itens de mapa de coleta-->
-
+                    <!--Itens de mapa de coleta-->
                 </VBox>
             </ScrollPane>
 
         </VBox>
 
-
         <!-- =====================================================
              COLUNA 3
-             ESTOQUE
+             ESTOQUE / MATRIZ DE CÂMARAS E RUAS
              ===================================================== -->
 
-        <VBox minWidth="175" prefWidth="195" spacing="5" HBox.hgrow="ALWAYS">
-
-            <!-- CABEÇALHO -->
+        <VBox minWidth="320" prefWidth="520" spacing="5" HBox.hgrow="ALWAYS">
 
             <HBox alignment="CENTER_LEFT">
-
                 <Label fx:id="lbChamberName" styleClass="section-title" text="Estoque" />
-
                 <Region HBox.hgrow="ALWAYS" />
-
-                <Label fx:id="lbStritName" styleClass="street-title" text="Rua 14" />
-
+                <Label fx:id="lbStritName" styleClass="street-title" text="" />
             </HBox>
-
-
-            <!-- MAPA DO ESTOQUE -->
 
             <ScrollPane fitToWidth="true"
                         hbarPolicy="NEVER"
                         VBox.vgrow="ALWAYS"
-                        styleClass="stock-scroll"
-                        >
-            <content>
-               <VBox fx:id="paneAddressMap" style="-fx-background-color=transparent" >
-                  <padding>
-                     <Insets left="5.0" right="5.0" />
-                  </padding>
-               </VBox>
-            </content>
-            <VBox.margin>
-               <Insets left="10.0" right="10.0" />
-            </VBox.margin>
-
+                        styleClass="stock-scroll">
+                <content>
+                    <VBox fx:id="paneAddressMap" alignment="TOP_CENTER" fillWidth="true" style="-fx-background-color: transparent">
+                        <padding>
+                            <Insets left="5.0" right="5.0" />
+                        </padding>
+                    </VBox>
+                </content>
+                <VBox.margin>
+                    <Insets left="10.0" right="10.0" />
+                </VBox.margin>
             </ScrollPane>
 
         </VBox>
