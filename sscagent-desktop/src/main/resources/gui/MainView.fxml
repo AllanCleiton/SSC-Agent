@@ -98,12 +98,6 @@
                  text="Perfis de coleta"
                  onSelectionChanged="#onSelectCollectionProfiles"/>
 
-            <!--Aba Gestão de Endereços-->
-            <Tab text="Endereços">
-                <content>
-                    <AnchorPane />
-                </content>
-            </Tab>
         </TabPane>
     </center>
 

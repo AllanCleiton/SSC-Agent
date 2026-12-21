@@ -9,14 +9,14 @@ import com.allancleitonppma.sscagent.desktop.util.DataChangeListener;
 import com.allancleitonppma.sscagent.domain.model.entities.clientEntities.ClientCondition;
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderPreview;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
-import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
+
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderStockBox;
 import com.allancleitonppma.sscagent.infrastructure.adapters.json.JsonSalesLoadReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.pdf.PdfSalesLoadReader;
 import com.allancleitonppma.sscagent.infrastructure.config.*;
 import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
+
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -30,6 +30,11 @@ import java.net.URL;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Consumer;
+
+import javafx.concurrent.Task;
+import javafx.application.Platform;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class OrderChargeFileController implements Initializable, DataChangeListener {
 
@@ -77,6 +82,9 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
     private Consumer<List<PickingMap>> onMapsGenerated;
 
+    private final AtomicBoolean generationInProgress = new AtomicBoolean(false);
+
+
     public void setOnMapsGenerated(Consumer<List<PickingMap>> onMapsGenerated) {
         this.onMapsGenerated = onMapsGenerated;
     }
@@ -95,67 +103,158 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     }
 
     @FXML
-    public void onGenerateMapAction(){
-        try {
-            loadIdClients();
+    public void onGenerateMapAction() {
 
-            var importPallet = new ImportPallet(
-                    new ExcelLoaderPallet(Path.of("Data","Pallet.xls")));
-            var importStockBox = new ImportStockBox(
-                    new ExcelLoaderStockBox(Path.of("Data","StockBox.xls")));
+        // Impede duas gerações simultâneas.
+        if (!generationInProgress.compareAndSet(false, true)) {
+            return;
+        }
 
-            var converter = new OrderPreviewConverter(new InterpretationEngine());
-            var interpretedOrders = converter.converter(orders);
+        // Captura os pedidos enquanto ainda estamos na thread JavaFX.
+        List<OrderPreview> ordersSnapshot = List.copyOf(orders);
 
-            LastVisitedPalletStore lastVisitedPalletStore = new LastVisitedPalletStore();
+        if (ordersSnapshot.isEmpty()) {
+            generationInProgress.set(false);
+            lbStatusApply.setText("Não existem pedidos para gerar o mapa.");
+            return;
+        }
 
-            var generateCollectionMap = new GenerateCollectionMap(
-                    importPallet,
-                    importStockBox,
-                    PickingConfigLoader.loadDefault(),
-                    CollectionProfileLoader.loadDefault(),
-                    lastVisitedPalletStore.load(),
-                    clientConditions,
-                    ProductCategoryLoader.loadDefault()
+        setGenerationUiBusy(true);
+        lbStatusApply.setText("Gerando mapa... aguarde.");
+
+        Task<List<PickingMap>> task = new Task<>() {
+
+            @Override
+            protected List<PickingMap> call() throws Exception {
+
+                // Carrega as condições em variáveis locais.
+                // Evita trabalhar com coleções compartilhadas com a interface.
+                List<ClientCondition> conditions =
+                        ClientConditionLoader.loadDefault();
+
+                var importPallet = new ImportPallet(
+                        new ExcelLoaderPallet(Path.of("Data", "Pallet.xls")));
+
+                var importStockBox = new ImportStockBox(
+                        new ExcelLoaderStockBox(Path.of("Data", "StockBox.xls")));
+
+                var converter = new OrderPreviewConverter(
+                        new InterpretationEngine());
+
+                var interpretedOrders = converter.converter(ordersSnapshot);
+
+                LastVisitedPalletStore lastVisitedPalletStore =
+                        new LastVisitedPalletStore();
+
+                var generateCollectionMap = new GenerateCollectionMap(
+                        importPallet,
+                        importStockBox,
+                        PickingConfigLoader.loadDefault(),
+                        CollectionProfileLoader.loadDefault(),
+                        lastVisitedPalletStore.load(),
+                        conditions,
+                        ProductCategoryLoader.loadDefault()
+                );
+
+                // Geração propriamente dita.
+                generateCollectionMap.toGenerate(interpretedOrders);
+
+                Map<String, String> lastPallets = new HashMap<>();
+
+                for (PickingMap map : generateCollectionMap.getGeneratedMaps()) {
+
+                    if (map.getPalletToRemoveBoxes() == null) {
+                        continue;
+                    }
+
+                    lastPallets.put(
+                            map.getPalletToRemoveBoxes().getProductCode(),
+                            map.getPalletToRemoveBoxes().getPalletID()
+                    );
+                }
+
+                lastVisitedPalletStore.save(lastPallets);
+
+                System.out.println(
+                        new CollectionMapFormatter()
+                                .format(generateCollectionMap.getGeneratedMaps())
+                );
+
+                return new ArrayList<>(generateCollectionMap.getGeneratedMaps());
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+
+            try {
+                List<PickingMap> generatedMaps = task.getValue();
+
+                // Atualiza os dados compartilhados na thread JavaFX.
+                clientConditions = ClientConditionLoader.loadDefault();
+
+                customerIdsComRegra.clear();
+
+                clientConditions.forEach(condition ->
+                        customerIdsComRegra.add(condition.getCustomerId())
+                );
+
+                if (onMapsGenerated != null) {
+                    onMapsGenerated.accept(generatedMaps);
+                }
+
+                lbStatusApply.setText(
+                        "Mapa gerado com sucesso! " + generatedMaps.size() + " mapas."
+                );
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                lbStatusApply.setText("Erro ao apresentar os mapas: " + e.getMessage());
+
+            } finally {
+                generationInProgress.set(false);
+                setGenerationUiBusy(false);
+            }
+        });
+
+        task.setOnFailed(event -> {
+
+            Throwable error = task.getException();
+
+            error.printStackTrace();
+
+            lbStatusApply.setText(
+                    "Erro ao gerar mapa: "
+                            + (error != null ? error.getMessage() : "Erro desconhecido")
             );
 
-            var caixas11046 = importStockBox.StockBoxLoadAll("11046");
-            var caixas200149 = importStockBox.StockBoxLoadAll("200149");
-            System.out.println("Caixas 11046: " + caixas11046.size());
-            System.out.println("Caixas 200149: " + caixas200149.size());
-            if (!caixas11046.isEmpty()) {
-                var caixa = caixas11046.get(0);
-                System.out.println("Peso: " + caixa.getNetWeight()
-                        + " | Fab: " + caixa.getProductionDate()
-                        + " | Val: " + caixa.getExpirationDate());
-            }
-            System.out.println("Paletes 11046: " + importPallet.palletLoadAll("11046").size());
-            System.out.println("Paletes 1044: " + importPallet.palletLoadAll("1044").size());
-            System.out.println("Pedidos com expressão: " + interpretedOrders.stream()
-                    .filter(o -> o.getExpression() != null).count());
+            generationInProgress.set(false);
+            setGenerationUiBusy(false);
+        });
 
-            generateCollectionMap.toGenerate(interpretedOrders);
+        task.setOnCancelled(event -> {
 
-            Map<String, String> lastPallets = new HashMap<>();
-            for( PickingMap map : generateCollectionMap.getGeneratedMaps()){
-                if(map.getPalletToRemoveBoxes() == null)
-                    continue;
-                lastPallets.put(map.getPalletToRemoveBoxes().getProductCode(), map.getPalletToRemoveBoxes().getPalletID());
-            }
+            lbStatusApply.setText("Geração cancelada.");
 
-            lastVisitedPalletStore.save(lastPallets);
+            generationInProgress.set(false);
+            setGenerationUiBusy(false);
+        });
 
-            System.out.println(new CollectionMapFormatter()
-                    .format(generateCollectionMap.getGeneratedMaps()));
+        Thread thread = new Thread(task, "sscagent-map-generation");
+        thread.setDaemon(true);
+        thread.start();
+    }
 
-            if (onMapsGenerated != null) {
-                onMapsGenerated.accept(generateCollectionMap.getGeneratedMaps());
-            }
+    private void setGenerationUiBusy(boolean busy) {
 
-        } catch (IOException e) {
-            e.printStackTrace();
-            lbStatusApply.setText("Erro ao gerar mapa: " + e.getMessage());
-        }
+        tableViewOrderCharge.setDisable(busy);
+
+        btnConsolidate.setDisable(busy);
+        btnLoaderFile.setDisable(busy);
+
+        txtNewCondition.setDisable(busy);
+        txtNewCode.setDisable(busy);
+        txtNewQuantity.setDisable(busy);
+        txtNewOrder.setDisable(busy);
     }
 
     @FXML
