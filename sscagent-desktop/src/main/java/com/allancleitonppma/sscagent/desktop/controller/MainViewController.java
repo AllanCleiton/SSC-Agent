@@ -17,12 +17,9 @@ import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 import java.util.List;
-import com.allancleitonppma.sscagent.desktop.controller.PickingConfigController;
-import javafx.fxml.FXMLLoader;
 import java.io.IOException;
 
 
-import java.io.IOException;
 import java.net.URL;
 import java.util.ResourceBundle;
 
@@ -41,8 +38,14 @@ public class MainViewController implements Initializable {
 
     @FXML
     private Tab tabProductCategories;
+
     @FXML
     private Tab tabPickingConfig;
+    @FXML
+
+    private Tab tabCollectionProfiles;
+
+    private CollectionProfilesController collectionProfilesController;
 
     private PickingConfigController pickingConfigController;
 
@@ -520,6 +523,17 @@ public class MainViewController implements Initializable {
             tabPickingConfig.setContent(loader.load());
 
             pickingConfigController = loader.getController();
+        }
+    }
+
+    @FXML
+    public void onSelectCollectionProfiles() throws IOException {
+        if (collectionProfilesController == null) {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/gui/CollectionProfilesView.fxml"));
+
+            tabCollectionProfiles.setContent(loader.load());
+            collectionProfilesController = loader.getController();
         }
     }
 }

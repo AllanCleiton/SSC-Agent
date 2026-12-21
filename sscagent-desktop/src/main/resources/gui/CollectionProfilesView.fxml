@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<?import java.net.URL?>
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.allancleitonppma.sscagent.desktop.controller.CollectionProfilesController"
+            styleClass="collection-profiles-root">
+
+    <stylesheets>
+        <URL value="@../css/collection-profiles.css"/>
+    </stylesheets>
+
+    <fx:define>
+        <ToggleGroup fx:id="searchModeGroup"/>
+    </fx:define>
+
+    <top>
+        <VBox spacing="4" styleClass="page-header">
+            <Label text="Perfis de coleta" styleClass="page-title"/>
+            <Label text="Configure regras específicas de coleta por produto."
+                   styleClass="page-subtitle"/>
+        </VBox>
+    </top>
+
+    <center>
+        <SplitPane dividerPositions="0.27" styleClass="main-split">
+            <items>
+
+                <VBox spacing="10" styleClass="profiles-sidebar">
+                    <Label text="PERFIS CADASTRADOS" styleClass="section-title"/>
+
+                    <ListView fx:id="lvProfiles"
+                              VBox.vgrow="ALWAYS"
+                              styleClass="profile-list"/>
+
+                    <HBox spacing="8">
+                        <Button text="Novo perfil"
+                                onAction="#onNew"
+                                styleClass="secondary-button"
+                                HBox.hgrow="ALWAYS"
+                                maxWidth="Infinity"/>
+
+                        <Button text="Excluir"
+                                onAction="#onDelete"
+                                styleClass="danger-button"/>
+                    </HBox>
+                </VBox>
+
+                <ScrollPane fitToWidth="true"
+                            styleClass="editor-scroll"
+                            hbarPolicy="NEVER">
+                    <content>
+                        <VBox spacing="18" styleClass="editor-content">
+
+                            <VBox spacing="10">
+                                <Label text="IDENTIFICAÇÃO" styleClass="section-title"/>
+
+                                <GridPane hgap="12" vgap="10">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="30"/>
+                                        <ColumnConstraints percentWidth="70"/>
+                                    </columnConstraints>
+
+                                    <Label text="ID do perfil" GridPane.rowIndex="0"/>
+                                    <TextField fx:id="txtId"
+                                               promptText="Ex.: PERFIL-5020"
+                                               GridPane.columnIndex="1"
+                                               GridPane.rowIndex="0"/>
+
+                                    <Label text="Produto" GridPane.rowIndex="1"/>
+                                    <TextField fx:id="txtProduct"
+                                               promptText="Código do produto"
+                                               GridPane.columnIndex="1"
+                                               GridPane.rowIndex="1"/>
+
+                                    <Label text="Descrição" GridPane.rowIndex="2"/>
+                                    <TextField fx:id="txtDescription"
+                                               promptText="Descrição opcional"
+                                               GridPane.columnIndex="1"
+                                               GridPane.rowIndex="2"/>
+                                </GridPane>
+                            </VBox>
+
+                            <Separator/>
+
+                            <VBox spacing="10">
+                                <Label text="VALIDADE MÍNIMA" styleClass="section-title"/>
+
+                                <GridPane hgap="12" vgap="10">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="30"/>
+                                        <ColumnConstraints percentWidth="35"/>
+                                        <ColumnConstraints percentWidth="35"/>
+                                    </columnConstraints>
+
+                                    <Label text="Regra" GridPane.columnIndex="0"/>
+                                    <Label text="Numerador" GridPane.columnIndex="1"/>
+                                    <Label text="Denominador" GridPane.columnIndex="2"/>
+
+                                    <Label text="Varejo" GridPane.rowIndex="1"/>
+                                    <TextField fx:id="txtRetailNumerator"
+                                               GridPane.columnIndex="1"
+                                               GridPane.rowIndex="1"/>
+                                    <TextField fx:id="txtRetailDenominator"
+                                               GridPane.columnIndex="2"
+                                               GridPane.rowIndex="1"/>
+
+                                    <Label text="Atacado" GridPane.rowIndex="2"/>
+                                    <TextField fx:id="txtWholesaleNumerator"
+                                               GridPane.columnIndex="1"
+                                               GridPane.rowIndex="2"/>
+                                    <TextField fx:id="txtWholesaleDenominator"
+                                               GridPane.columnIndex="2"
+                                               GridPane.rowIndex="2"/>
+                                </GridPane>
+
+                                <Label text="A fração é aplicada sobre os dias de validade do produto."
+                                       styleClass="helper-text"/>
+                            </VBox>
+
+                            <Separator/>
+
+                            <VBox spacing="10">
+                                <Label text="REGRAS DE MOVIMENTAÇÃO E ATACADO"
+                                       styleClass="section-title"/>
+
+                                <GridPane hgap="12" vgap="10">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="55"/>
+                                        <ColumnConstraints percentWidth="45"/>
+                                    </columnConstraints>
+
+                                    <Label text="Movimentação máxima"
+                                           GridPane.rowIndex="0"/>
+                                    <TextField fx:id="txtMaxMovement"
+                                               GridPane.columnIndex="1"
+                                               GridPane.rowIndex="0"/>
+
+                                    <Label text="Troca de rua (%)"
+                                           GridPane.rowIndex="1"/>
+                                    <TextField fx:id="txtStreetChangePercent"
+                                               GridPane.columnIndex="1"
+                                               GridPane.rowIndex="1"/>
+
+                                    <Label text="Mínimo de caixas para atacado"
+                                           GridPane.rowIndex="2"/>
+                                    <TextField fx:id="txtWholesaleMinBoxes"
+                                               GridPane.columnIndex="1"
+                                               GridPane.rowIndex="2"/>
+
+                                    <Label text="Percentual mínimo para atacado"
+                                           GridPane.rowIndex="3"/>
+                                    <TextField fx:id="txtWholesaleMinPercent"
+                                               GridPane.columnIndex="1"
+                                               GridPane.rowIndex="3"/>
+                                </GridPane>
+                            </VBox>
+
+                            <Separator/>
+
+                            <VBox spacing="10">
+                                <Label text="MODO DE BUSCA" styleClass="section-title"/>
+
+                                <RadioButton fx:id="rbIndividualBoxes"
+                                             text="Buscar por caixas individuais"
+                                             toggleGroup="$searchModeGroup"/>
+
+                                <RadioButton fx:id="rbPallet"
+                                             text="Buscar por palete"
+                                             toggleGroup="$searchModeGroup"/>
+                            </VBox>
+
+                            <Separator/>
+
+                            <VBox spacing="10">
+                                <Label text="ATIVAÇÃO DO PERFIL"
+                                       styleClass="section-title"/>
+
+                                <ComboBox fx:id="cmbActivationMode"
+                                          maxWidth="Infinity"
+                                          promptText="Selecione como o perfil será ativado"/>
+
+                                <Label text="Por gatilho: o produto e pelo menos uma condição devem coincidir com o pedido. Sempre: o perfil será usado em todos os pedidos desse produto."
+                                       wrapText="true"
+                                       styleClass="helper-text"/>
+                            </VBox>
+
+                            <Separator/>
+
+                            <VBox spacing="10">
+                                <Label text="GATILHOS" styleClass="section-title"/>
+
+                                <GridPane hgap="8" vgap="8">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="28"/>
+                                        <ColumnConstraints percentWidth="25"/>
+                                        <ColumnConstraints percentWidth="47"/>
+                                    </columnConstraints>
+
+                                    <ComboBox fx:id="cmbTriggerType"
+                                              promptText="Tipo"
+                                              maxWidth="Infinity"
+                                              GridPane.columnIndex="0"/>
+
+                                    <ComboBox fx:id="cmbTriggerOperator"
+                                              promptText="Operador"
+                                              maxWidth="Infinity"
+                                              GridPane.columnIndex="1"/>
+
+                                    <TextField fx:id="txtTriggerValue"
+                                               promptText="Valor ou data"
+                                               GridPane.columnIndex="2"/>
+                                </GridPane>
+
+                                <Label text="PAC e DIAS aceitam números. PRO e VAL aceitam datas no formato yyyy-MM-dd."
+                                       wrapText="true"
+                                       styleClass="helper-text"/>
+
+                                <HBox spacing="8">
+                                    <Button text="Adicionar gatilho"
+                                            onAction="#onAddTrigger"
+                                            styleClass="secondary-button"/>
+
+                                    <Button text="Remover selecionado"
+                                            onAction="#onRemoveTrigger"
+                                            styleClass="danger-button"/>
+                                </HBox>
+
+                                <ListView fx:id="lvTriggers"
+                                          prefHeight="130"
+                                          styleClass="trigger-list"/>
+                            </VBox>
+
+                        </VBox>
+                    </content>
+                </ScrollPane>
+
+            </items>
+        </SplitPane>
+    </center>
+
+    <bottom>
+        <VBox spacing="10" styleClass="page-footer">
+            <Label fx:id="lblStatus"
+                   text="Carregando perfis..."
+                   styleClass="status-label"/>
+
+            <HBox spacing="10" alignment="CENTER_RIGHT">
+                <Button text="Recarregar"
+                        onAction="#onReload"
+                        styleClass="secondary-button"/>
+
+                <Button text="Salvar alterações"
+                        onAction="#onSave"
+                        styleClass="primary-button"/>
+            </HBox>
+        </VBox>
+    </bottom>
+
+</BorderPane>

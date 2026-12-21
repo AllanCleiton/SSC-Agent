@@ -77,12 +77,6 @@
                     <AnchorPane />
                 </content>
             </Tab>
-            <!--Aba Perfis de Coleta-->
-            <Tab text="Perfis de coleta">
-                <content>
-                    <AnchorPane />
-                </content>
-            </Tab>
 
             <Tab fx:id="tabClientConditions"
                  onSelectionChanged="#onSelectClientConditions"
@@ -99,6 +93,10 @@
             <Tab fx:id="tabPickingConfig"
                  text="Configurações de picking"
                  onSelectionChanged="#onSelectPickingConfig"/>
+
+            <Tab fx:id="tabCollectionProfiles"
+                 text="Perfis de coleta"
+                 onSelectionChanged="#onSelectCollectionProfiles"/>
 
             <!--Aba Gestão de Endereços-->
             <Tab text="Endereços">
