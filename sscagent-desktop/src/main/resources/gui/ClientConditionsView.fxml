@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import java.net.URL?>
+
+<BorderPane
+        xmlns="http://javafx.com/javafx/21.0.6"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.allancleitonppma.sscagent.desktop.controller.ClientConditionsController"
+        styleClass="client-conditions-view">
+    <stylesheets>
+        <URL value="@../css/client-conditions.css"/>
+    </stylesheets>
+
+    <top>
+        <VBox spacing="5">
+            <padding>
+                <Insets top="18" right="20" bottom="12" left="20"/>
+            </padding>
+
+            <Label text="Condições de clientes" styleClass="title"/>
+
+            <Label
+                    text="Gerencie os percentuais de condição de expedição de cada cliente."
+                    styleClass="subtitle"/>
+        </VBox>
+    </top>
+
+    <center>
+        <SplitPane dividerPositions="0.42">
+
+            <!-- LISTA DE CLIENTES -->
+            <VBox spacing="10">
+                <padding>
+                    <Insets top="10" right="10" bottom="10" left="15"/>
+                </padding>
+
+                <Label text="Clientes cadastrados" styleClass="section-title"/>
+
+                <TableView fx:id="tableClients" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colCustomerId"
+                                     text="Código"
+                                     prefWidth="75"/>
+
+                        <TableColumn fx:id="colSocialReason"
+                                     text="Razão social"
+                                     prefWidth="180"/>
+
+                        <TableColumn fx:id="colGeneralPercent"
+                                     text="Geral"
+                                     prefWidth="65"/>
+
+                        <TableColumn fx:id="colConditionMode"
+                                     text="Aplicação"
+                                     prefWidth="130"/>
+                    </columns>
+                </TableView>
+
+                <HBox spacing="8">
+                    <Button text="Novo cliente"
+                            onAction="#onNew"
+                            maxWidth="Infinity"
+                            HBox.hgrow="ALWAYS"/>
+
+                    <Button text="Excluir"
+                            onAction="#onDelete"/>
+                </HBox>
+            </VBox>
+
+            <!-- FORMULÁRIO -->
+            <VBox spacing="12">
+                <padding>
+                    <Insets top="10" right="15" bottom="10" left="10"/>
+                </padding>
+
+                <Label text="Dados do cliente" styleClass="section-title"/>
+
+                <GridPane hgap="10" vgap="8">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <Label text="Código:" GridPane.rowIndex="0"/>
+                    <TextField fx:id="txtCustomerId"
+                               promptText="Código do cliente"
+                               GridPane.columnIndex="1"
+                               GridPane.rowIndex="0"/>
+
+                    <Label text="Razão social:" GridPane.rowIndex="1"/>
+                    <TextField fx:id="txtSocialReason"
+                               promptText="Razão social"
+                               GridPane.columnIndex="1"
+                               GridPane.rowIndex="1"/>
+                </GridPane>
+
+                <Separator/>
+
+                <Label text="Condição de expedição" styleClass="section-title"/>
+
+                <CheckBox fx:id="chkConditionAll"
+                          text="Aplicar percentual geral a todas as categorias"/>
+
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label text="Percentual geral:"/>
+                    <TextField fx:id="txtGeneralPercent"
+                               promptText="Ex.: 60"
+                               prefWidth="90"/>
+                    <Label text="Taxa (%)"/>
+                </HBox>
+
+                <Separator/>
+
+                <Label text="Percentuais por categoria"
+                       styleClass="section-title"/>
+
+                <Label
+                        text="Quando não houver percentual específico, será utilizado o percentual geral."
+                        wrapText="true"
+                        styleClass="subtitle"/>
+
+                <GridPane hgap="8" vgap="8">
+                    <columnConstraints>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                        <ColumnConstraints minWidth="90"/>
+                    </columnConstraints>
+
+                    <ComboBox fx:id="comboCategory"
+                              promptText="Selecione uma categoria"
+                              maxWidth="Infinity"
+                              GridPane.columnIndex="0"/>
+
+                    <HBox spacing="5" alignment="CENTER"
+                          GridPane.columnIndex="1">
+                        <TextField fx:id="txtCategoryPercent"
+                                   promptText="Ex.: 60"
+                                   prefWidth="65"/>
+                    </HBox>
+                </GridPane>
+
+                <HBox spacing="8">
+                    <Button fx:id="btnAddCategory"
+                            text="Adicionar categoria"
+                            onAction="#onAddCategory"/>
+
+                    <Button fx:id="btnRemoveCategory"
+                            text="Remover selecionada"
+                            onAction="#onRemoveCategory"/>
+                </HBox>
+
+                <TableView fx:id="tableCategoryPercent"
+                           prefHeight="150"
+                           VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colCategoryName"
+                                     text="Categoria"
+                                     prefWidth="220"/>
+
+                        <TableColumn fx:id="colCategoryPercent"
+                                     text="Percentual (%)"
+                                     prefWidth="110"/>
+                    </columns>
+                </TableView>
+
+                <Button text="Aplicar alterações ao cadastro"
+                        onAction="#onApply"
+                        maxWidth="Infinity"/>
+            </VBox>
+
+        </SplitPane>
+    </center>
+
+    <bottom>
+        <VBox spacing="8">
+            <padding>
+                <Insets top="10" right="20" bottom="15" left="20"/>
+            </padding>
+
+            <Separator/>
+
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label fx:id="lblStatus"
+                       text="Pronto."
+                       HBox.hgrow="ALWAYS"
+                       wrapText="true"/>
+
+                <Button text="Recarregar"
+                        onAction="#onReload"/>
+
+                <Button text="Salvar no JSON"
+                        onAction="#onSave"
+                        defaultButton="true"/>
+            </HBox>
+        </VBox>
+    </bottom>
+
+</BorderPane>

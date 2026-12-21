@@ -32,6 +32,10 @@ public class MainViewController implements Initializable {
     private Tab tabCollectMap;
     @FXML
     private TabPane tabPaneMain;
+    @FXML
+    private Tab tabClientConditions;
+
+    private ClientConditionsController clientConditionsController;
 
     private OrderChargeFileController orderChargeFileController;
     private MapCollectController mapCollectController;
@@ -458,4 +462,16 @@ public class MainViewController implements Initializable {
         }
     }
 
+
+    @FXML
+    public void onSelectClientConditions() throws IOException {
+        if (clientConditionsController == null) {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/gui/ClientConditionsView.fxml")
+            );
+
+            tabClientConditions.setContent(loader.load());
+            clientConditionsController = loader.getController();
+        }
+    }
 }

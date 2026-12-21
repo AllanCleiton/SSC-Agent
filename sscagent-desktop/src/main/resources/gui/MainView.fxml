@@ -83,6 +83,15 @@
                     <AnchorPane />
                 </content>
             </Tab>
+
+            <Tab fx:id="tabClientConditions"
+                 onSelectionChanged="#onSelectClientConditions"
+                 text="Condições de clientes">
+                <content>
+                    <AnchorPane />
+                </content>
+            </Tab>
+
             <!--Aba Gestão de Endereços-->
             <Tab text="Endereços">
                 <content>
