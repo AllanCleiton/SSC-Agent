@@ -1,0 +1,250 @@
+
+/* =========================================================
+   SSC AGENT - CATEGORIAS DE PRODUTOS
+   Tema: Dark Industrial
+   ========================================================= */
+
+.product-categories-view {
+    -fx-font-family: "Segoe UI";
+    -fx-background-color: #1E2329;
+}
+
+/* =========================================================
+   TEXTOS
+   ========================================================= */
+
+.product-categories-view .label {
+    -fx-text-fill: #E8EDF2;
+}
+
+.product-categories-view .title {
+    -fx-text-fill: #F0F3F6;
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+}
+
+.product-categories-view .subtitle {
+    -fx-text-fill: #A9B2BD;
+    -fx-font-size: 12px;
+}
+
+.product-categories-view .section-title {
+    -fx-text-fill: #E8EDF2;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+/* =========================================================
+   PAINÉIS
+   ========================================================= */
+
+.product-categories-view .split-pane {
+    -fx-background-color: #1E2329;
+    -fx-padding: 5px 8px 8px 8px;
+}
+
+.product-categories-view .split-pane-divider {
+    -fx-background-color: #3B444F;
+    -fx-padding: 0 1px 0 1px;
+}
+
+.product-categories-view .category-list-panel {
+    -fx-background-color: #1E2329;
+    -fx-padding: 8px;
+}
+
+/* =========================================================
+   SEPARADORES
+   ========================================================= */
+
+.product-categories-view .separator .line {
+    -fx-border-color: #3B444F;
+    -fx-border-width: 1px 0 0 0;
+}
+
+/* =========================================================
+   CAMPOS DE TEXTO
+   ========================================================= */
+
+.product-categories-view .text-field {
+    -fx-background-color: #46515D, #252B32;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 5px, 4px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 5px;
+    -fx-text-fill: #E8EDF2;
+    -fx-prompt-text-fill: #8995A2;
+    -fx-highlight-fill: #315FAD;
+    -fx-highlight-text-fill: white;
+    -fx-padding: 6px 9px;
+    -fx-font-size: 12px;
+}
+
+.product-categories-view .text-field:hover {
+    -fx-background-color: #697585, #252B32;
+}
+
+.product-categories-view .text-field:focused {
+    -fx-background-color: #3D8BFF, #252B32;
+    -fx-effect: dropshadow(
+        gaussian,
+        rgba(61,139,255,0.20),
+        5, 0, 0, 0
+    );
+}
+
+.product-categories-view .text-field:disabled {
+    -fx-opacity: 0.55;
+}
+
+/* =========================================================
+   TABELAS
+   ========================================================= */
+
+.product-categories-view .table-view {
+    -fx-background-color: #252B32;
+    -fx-control-inner-background: #252B32;
+    -fx-control-inner-background-alt: #29313A;
+    -fx-table-cell-border-color: #343D47;
+    -fx-border-color: #3B444F;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+    -fx-padding: 0;
+}
+
+.product-categories-view .table-view .virtual-flow,
+.product-categories-view .table-view .clipped-container {
+    -fx-background-color: #252B32;
+}
+
+/* Cabeçalho */
+.product-categories-view .table-view .column-header-background,
+.product-categories-view .table-view .column-header-background .filler,
+.product-categories-view .table-view .column-header-background .show-hide-columns-button,
+.product-categories-view .table-view .column-header {
+    -fx-background-color: #17202A;
+}
+
+.product-categories-view .table-view .column-header {
+    -fx-border-color: #3B444F;
+    -fx-border-width: 0 1px 1px 0;
+    -fx-size: 34px;
+}
+
+.product-categories-view .table-view .column-header .label {
+    -fx-text-fill: #E8EDF2;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/* Células */
+.product-categories-view .table-view .table-cell {
+    -fx-text-fill: #DCE2E8;
+    -fx-font-size: 12px;
+    -fx-padding: 7px 8px;
+    -fx-border-color: transparent;
+}
+
+.product-categories-view .table-row-cell {
+    -fx-background-color: #252B32;
+    -fx-border-color: transparent transparent #343D47 transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-cell-size: 32px;
+}
+
+.product-categories-view .table-row-cell:odd {
+    -fx-background-color: #29313A;
+}
+
+.product-categories-view .table-row-cell:hover {
+    -fx-background-color: #344150;
+}
+
+.product-categories-view .table-row-cell:selected {
+    -fx-background-color: #315FAD;
+}
+
+.product-categories-view .table-row-cell:selected .table-cell {
+    -fx-text-fill: white;
+}
+
+.product-categories-view .table-view .corner {
+    -fx-background-color: #17202A;
+}
+
+.product-categories-view .table-view .placeholder .label {
+    -fx-text-fill: #7F8B98;
+}
+
+/* =========================================================
+   BOTÕES
+   ========================================================= */
+
+.product-categories-view .button {
+    -fx-background-color: #315FAD;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+    -fx-padding: 8px 13px;
+    -fx-cursor: hand;
+}
+
+.product-categories-view .button:hover {
+    -fx-background-color: #3D72C8;
+}
+
+.product-categories-view .button:pressed {
+    -fx-background-color: #284F91;
+}
+
+.product-categories-view .button:disabled {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
+}
+
+/* =========================================================
+   SCROLL PANE
+   ========================================================= */
+
+.product-categories-view .scroll-pane {
+    -fx-background-color: #1E2329;
+    -fx-border-color: transparent;
+}
+
+.product-categories-view .scroll-pane > .viewport {
+    -fx-background-color: #1E2329;
+}
+
+.product-categories-view .scroll-pane .scroll-bar {
+    -fx-background-color: #252B32;
+}
+
+.product-categories-view .scroll-pane .scroll-bar:vertical {
+    -fx-pref-width: 10px;
+}
+
+.product-categories-view .scroll-pane .scroll-bar .thumb {
+    -fx-background-color: #4A5562;
+    -fx-background-radius: 5px;
+}
+
+.product-categories-view .scroll-pane .scroll-bar .thumb:hover {
+    -fx-background-color: #697585;
+}
+
+/* =========================================================
+   RODAPÉ
+   ========================================================= */
+
+.product-categories-view #lblStatus {
+    -fx-text-fill: #A9B2BD;
+    -fx-font-size: 12px;
+}
+
+.product-categories-view > .bottom {
+    -fx-background-color: #252B32;
+    -fx-border-color: #3B444F;
+    -fx-border-width: 1px 0 0 0;
+}

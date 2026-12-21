@@ -17,6 +17,10 @@ import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 import java.util.List;
+import com.allancleitonppma.sscagent.desktop.controller.PickingConfigController;
+import javafx.fxml.FXMLLoader;
+import java.io.IOException;
+
 
 import java.io.IOException;
 import java.net.URL;
@@ -35,9 +39,19 @@ public class MainViewController implements Initializable {
     @FXML
     private Tab tabClientConditions;
 
+    @FXML
+    private Tab tabProductCategories;
+    @FXML
+    private Tab tabPickingConfig;
+
+    private PickingConfigController pickingConfigController;
+
+    private ProductCategoriesController productCategoriesController;
+
     private ClientConditionsController clientConditionsController;
 
     private OrderChargeFileController orderChargeFileController;
+
     private MapCollectController mapCollectController;
 
     //============================================================================
@@ -472,6 +486,40 @@ public class MainViewController implements Initializable {
 
             tabClientConditions.setContent(loader.load());
             clientConditionsController = loader.getController();
+        }
+    }
+
+    @FXML
+    public void onSelectProductCategories() throws IOException {
+
+        if (productCategoriesController == null) {
+
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/gui/ProductCategoriesView.fxml")
+            );
+
+            tabProductCategories.setContent(loader.load());
+
+            productCategoriesController = loader.getController();
+        }
+    }
+
+    @FXML
+    private void onSelectPickingConfig() throws IOException {
+
+        if (!tabPickingConfig.isSelected()) {
+            return;
+        }
+
+        if (pickingConfigController == null) {
+
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/gui/PickingConfigView.fxml")
+            );
+
+            tabPickingConfig.setContent(loader.load());
+
+            pickingConfigController = loader.getController();
         }
     }
 }

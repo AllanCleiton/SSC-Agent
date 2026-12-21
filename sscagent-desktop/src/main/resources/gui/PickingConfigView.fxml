@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane
+        xmlns="http://javafx.com/javafx/21.0.6"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.allancleitonppma.sscagent.desktop.controller.PickingConfigController"
+        styleClass="picking-config-view">
+
+    <stylesheets>
+        <URL value="@../css/picking-config.css"/>
+    </stylesheets>
+
+    <top>
+        <VBox spacing="5">
+            <padding>
+                <Insets top="18" right="20" bottom="12" left="20"/>
+            </padding>
+
+            <Label text="Configurações de picking"
+                   styleClass="title"/>
+
+            <Label
+                    text="Configure os parâmetros utilizados pelas estratégias de separação."
+                    styleClass="subtitle"/>
+        </VBox>
+    </top>
+
+    <center>
+        <ScrollPane fitToWidth="true"
+                    hbarPolicy="NEVER"
+                    vbarPolicy="AS_NEEDED">
+
+            <content>
+                <VBox spacing="16" fillWidth="true">
+                    <padding>
+                        <Insets top="10" right="20"
+                                bottom="18" left="20"/>
+                    </padding>
+
+                    <!-- MOVIMENTAÇÃO E TROCA DE RUA -->
+                    <VBox spacing="12" styleClass="config-section">
+                        <VBox spacing="4" styleClass="section-header">
+                            <Label text="Movimentação e troca de rua"
+                                   styleClass="section-title"/>
+
+                            <Label
+                                    text="Parâmetros que controlam a escolha de paletes e a mudança de rua."
+                                    styleClass="section-description"/>
+                        </VBox>
+
+                        <GridPane hgap="15" vgap="12">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="210"/>
+                                <ColumnConstraints hgrow="ALWAYS"/>
+                            </columnConstraints>
+
+                            <Label text="Máximo de movimentações:"
+                                   GridPane.rowIndex="0"/>
+
+                            <HBox spacing="8"
+                                  alignment="CENTER_LEFT"
+                                  GridPane.columnIndex="1"
+                                  GridPane.rowIndex="0">
+                                <TextField fx:id="txtMaxMovement"
+                                           promptText="Ex.: 7"
+                                           prefWidth="110"
+                                           maxWidth="130"/>
+                                <Label text="paletes"/>
+                            </HBox>
+
+                            <Label text="Percentual para troca de rua:"
+                                   GridPane.rowIndex="1"/>
+
+                            <HBox spacing="8"
+                                  alignment="CENTER_LEFT"
+                                  GridPane.columnIndex="1"
+                                  GridPane.rowIndex="1">
+                                <TextField fx:id="txtStreetChangePercent"
+                                           promptText="Ex.: 20"
+                                           prefWidth="110"
+                                           maxWidth="130"/>
+                                <Label text="Taxa (%)"/>
+                            </HBox>
+                        </GridPane>
+                    </VBox>
+
+                    <!-- CLASSIFICAÇÃO ATACADO -->
+                    <VBox spacing="12" styleClass="config-section">
+                        <VBox spacing="4" styleClass="section-header">
+                            <Label text="Classificação de atacado"
+                                   styleClass="section-title"/>
+
+                            <Label
+                                    text="O pedido será considerado atacado quando atingir pelo menos um dos critérios."
+                                    styleClass="section-description"/>
+                        </VBox>
+
+                        <GridPane hgap="15" vgap="12">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="210"/>
+                                <ColumnConstraints hgrow="ALWAYS"/>
+                            </columnConstraints>
+
+                            <Label text="Quantidade mínima de caixas:"
+                                   GridPane.rowIndex="0"/>
+
+                            <HBox spacing="8"
+                                  alignment="CENTER_LEFT"
+                                  GridPane.columnIndex="1"
+                                  GridPane.rowIndex="0">
+                                <TextField fx:id="txtWholesaleMinBoxes"
+                                           promptText="Ex.: 20"
+                                           prefWidth="110"
+                                           maxWidth="130"/>
+                                <Label text="caixas"/>
+                            </HBox>
+
+                            <Label text="Percentual mínimo do estoque:"
+                                   GridPane.rowIndex="1"/>
+
+                            <HBox spacing="8"
+                                  alignment="CENTER_LEFT"
+                                  GridPane.columnIndex="1"
+                                  GridPane.rowIndex="1">
+                                <TextField fx:id="txtWholesaleMinPercent"
+                                           promptText="Ex.: 30"
+                                           prefWidth="110"
+                                           maxWidth="130"/>
+                                <Label text="Taxa (%)"/>
+                            </HBox>
+                        </GridPane>
+                    </VBox>
+
+                    <!-- VALIDADE MÍNIMA -->
+                    <VBox spacing="12" styleClass="config-section">
+                        <VBox spacing="4" styleClass="section-header">
+                            <Label text="Validade mínima"
+                                   styleClass="section-title"/>
+
+                            <Label
+                                    text="A validade mínima é calculada como uma fração dos Dias Prod do produto."
+                                    styleClass="section-description"/>
+                        </VBox>
+
+                        <!-- VAREJO -->
+                        <VBox spacing="8">
+                            <Label text="Varejo"
+                                   styleClass="subsection-title"/>
+
+                            <HBox spacing="10" alignment="CENTER_LEFT">
+
+                                <Label text="Numerador:"/>
+
+                                <TextField fx:id="txtRetailNumerator"
+                                           promptText="1"
+                                           prefWidth="85"
+                                           maxWidth="100"/>
+
+                                <Label text="/"/>
+
+                                <Label text="Denominador:"/>
+
+                                <TextField fx:id="txtRetailDenominator"
+                                           promptText="3"
+                                           prefWidth="85"
+                                           maxWidth="100"/>
+                            </HBox>
+
+                            <Label
+                                    text="Exemplo: 1 / 3 significa um terço dos Dias Prod."
+                                    styleClass="field-hint"/>
+                        </VBox>
+
+                        <Separator/>
+
+                        <!-- ATACADO -->
+                        <VBox spacing="8">
+                            <Label text="Atacado"
+                                   styleClass="subsection-title"/>
+
+                            <HBox spacing="10"
+                                  alignment="CENTER_LEFT">
+
+                                <Label text="Numerador:"/>
+
+                                <TextField fx:id="txtWholesaleNumerator"
+                                           promptText="2"
+                                           prefWidth="85"
+                                           maxWidth="100"/>
+
+                                <Label text="/"/>
+
+                                <Label text="Denominador:"/>
+
+                                <TextField fx:id="txtWholesaleDenominator"
+                                           promptText="3"
+                                           prefWidth="85"
+                                           maxWidth="100"/>
+                            </HBox>
+
+                            <Label
+                                    text="Exemplo: 2 / 3 significa dois terços dos Dias Prod."
+                                    styleClass="field-hint"/>
+                        </VBox>
+                    </VBox>
+
+                    <!-- AVISO -->
+                    <HBox spacing="10"
+                          alignment="CENTER_LEFT"
+                          styleClass="config-warning">
+                        <Label text="ℹ"
+                               styleClass="warning-icon"/>
+
+                        <Label
+                                text="As alterações serão gravadas no JSON. Reinicie o sistema para que as estratégias utilizem os novos valores."
+                                wrapText="true"
+                                styleClass="warning-text"/>
+                    </HBox>
+
+                </VBox>
+            </content>
+        </ScrollPane>
+    </center>
+
+    <bottom>
+        <VBox spacing="8">
+            <padding>
+                <Insets top="10" right="20"
+                        bottom="15" left="20"/>
+            </padding>
+
+            <Separator/>
+
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label fx:id="lblStatus"
+                       text="Pronto."
+                       wrapText="true"
+                       HBox.hgrow="ALWAYS"/>
+
+                <Button text="Recarregar"
+                        onAction="#onReload"/>
+
+                <Button text="Salvar configuração"
+                        onAction="#onSave"
+                        defaultButton="true"/>
+            </HBox>
+        </VBox>
+    </bottom>
+
+</BorderPane>

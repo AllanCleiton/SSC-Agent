@@ -92,6 +92,14 @@
                 </content>
             </Tab>
 
+            <Tab fx:id="tabProductCategories"
+                 text="Categorias de produtos"
+                 onSelectionChanged="#onSelectProductCategories"/>
+
+            <Tab fx:id="tabPickingConfig"
+                 text="Configurações de picking"
+                 onSelectionChanged="#onSelectPickingConfig"/>
+
             <!--Aba Gestão de Endereços-->
             <Tab text="Endereços">
                 <content>

@@ -1,0 +1,205 @@
+
+/* =========================================================
+   SSC AGENT - CONFIGURAÇÕES DE PICKING
+   ========================================================= */
+
+.picking-config-view {
+    -fx-font-family: "Segoe UI";
+    -fx-background-color: #1E2329;
+}
+
+/* =========================================================
+   TEXTOS
+   ========================================================= */
+
+.picking-config-view .label {
+    -fx-text-fill: #E8EDF2;
+}
+
+.picking-config-view .title {
+    -fx-text-fill: #F0F3F6;
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+}
+
+.picking-config-view .subtitle {
+    -fx-text-fill: #A9B2BD;
+    -fx-font-size: 12px;
+}
+
+.picking-config-view .section-title {
+    -fx-text-fill: #E8EDF2;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.picking-config-view .section-description {
+    -fx-text-fill: #A9B2BD;
+    -fx-font-size: 12px;
+}
+
+.picking-config-view .subsection-title {
+    -fx-text-fill: #DCE2E8;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.picking-config-view .field-hint {
+    -fx-text-fill: #8995A2;
+    -fx-font-size: 11px;
+}
+
+/* =========================================================
+   SEÇÕES
+   ========================================================= */
+
+.picking-config-view .config-section {
+    -fx-background-color: #252B32;
+    -fx-background-radius: 7px;
+    -fx-border-color: #3B444F;
+    -fx-border-radius: 7px;
+    -fx-border-width: 1px;
+    -fx-padding: 16px;
+}
+
+.picking-config-view .section-header {
+    -fx-padding: 0 0 10px 0;
+    -fx-border-color: transparent transparent #3B444F transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+/* =========================================================
+   CAMPOS
+   ========================================================= */
+
+.picking-config-view .text-field {
+    -fx-background-color: #46515D, #252B32;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 5px, 4px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 5px;
+    -fx-text-fill: #E8EDF2;
+    -fx-prompt-text-fill: #8995A2;
+    -fx-highlight-fill: #315FAD;
+    -fx-highlight-text-fill: white;
+    -fx-padding: 7px 9px;
+    -fx-font-size: 12px;
+}
+
+.picking-config-view .text-field:hover {
+    -fx-background-color: #697585, #252B32;
+}
+
+.picking-config-view .text-field:focused {
+    -fx-background-color: #3D8BFF, #252B32;
+    -fx-effect: dropshadow(
+        gaussian,
+        rgba(61,139,255,0.20),
+        5, 0, 0, 0
+    );
+}
+
+/* =========================================================
+   SEPARADORES
+   ========================================================= */
+
+.picking-config-view .separator .line {
+    -fx-border-color: #3B444F;
+    -fx-border-width: 1px 0 0 0;
+}
+
+/* =========================================================
+   AVISO
+   ========================================================= */
+
+.picking-config-view .config-warning {
+    -fx-background-color: #293746;
+    -fx-background-radius: 6px;
+    -fx-border-color: #3D5874;
+    -fx-border-radius: 6px;
+    -fx-padding: 11px 14px;
+}
+
+.picking-config-view .warning-icon {
+    -fx-text-fill: #69A9E8;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+
+.picking-config-view .warning-text {
+    -fx-text-fill: #C5D7E8;
+    -fx-font-size: 12px;
+}
+
+/* =========================================================
+   SCROLL PANE
+   ========================================================= */
+
+.picking-config-view .scroll-pane {
+    -fx-background-color: #1E2329;
+    -fx-border-color: transparent;
+}
+
+.picking-config-view .scroll-pane > .viewport {
+    -fx-background-color: #1E2329;
+}
+
+.picking-config-view .scroll-pane .scroll-bar {
+    -fx-background-color: #252B32;
+}
+
+.picking-config-view .scroll-pane .scroll-bar:vertical {
+    -fx-pref-width: 10px;
+}
+
+.picking-config-view .scroll-pane .scroll-bar .thumb {
+    -fx-background-color: #4A5562;
+    -fx-background-radius: 5px;
+}
+
+.picking-config-view .scroll-pane .scroll-bar .thumb:hover {
+    -fx-background-color: #697585;
+}
+
+/* =========================================================
+   BOTÕES
+   ========================================================= */
+
+.picking-config-view .button {
+    -fx-background-color: #315FAD;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+    -fx-padding: 8px 13px;
+    -fx-cursor: hand;
+}
+
+.picking-config-view .button:hover {
+    -fx-background-color: #3D72C8;
+}
+
+.picking-config-view .button:pressed {
+    -fx-background-color: #284F91;
+}
+
+.picking-config-view .button:disabled {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
+}
+
+/* =========================================================
+   RODAPÉ
+   ========================================================= */
+
+.picking-config-view #lblStatus {
+    -fx-text-fill: #A9B2BD;
+    -fx-font-size: 12px;
+}
+
+.picking-config-view > .bottom {
+    -fx-background-color: #252B32;
+    -fx-border-color: #3B444F;
+    -fx-border-width: 1px 0 0 0;
+}

@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane
+        xmlns="http://javafx.com/javafx/21.0.6"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.allancleitonppma.sscagent.desktop.controller.ProductCategoriesController"
+        styleClass="product-categories-view">
+
+    <stylesheets>
+        <URL value="@../css/product-categories.css"/>
+    </stylesheets>
+
+    <!-- CABEÇALHO -->
+    <top>
+        <VBox spacing="5">
+            <padding>
+                <Insets top="18" right="20" bottom="12" left="20"/>
+            </padding>
+
+            <Label text="Categorias de produtos" styleClass="title"/>
+
+            <Label
+                    text="Gerencie as categorias, a vida útil e os produtos vinculados."
+                    styleClass="subtitle"/>
+        </VBox>
+    </top>
+
+    <!-- CONTEÚDO -->
+    <center>
+        <SplitPane dividerPositions="0.42">
+
+            <!-- LISTA DE CATEGORIAS -->
+            <VBox spacing="10"
+                  minWidth="260"
+                  styleClass="category-list-panel">
+
+                <padding>
+                    <Insets top="10" right="8" bottom="8" left="8"/>
+                </padding>
+
+                <Label text="Categorias cadastradas"
+                       styleClass="section-title"/>
+
+                <TableView fx:id="tableCategories"
+                           VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colCategoryName"
+                                     text="Categoria"
+                                     prefWidth="190"/>
+
+                        <TableColumn fx:id="colShelfLife"
+                                     text="Vida útil"
+                                     prefWidth="105"/>
+
+                        <TableColumn fx:id="colProductCount"
+                                     text="Produtos"
+                                     prefWidth="75"/>
+                    </columns>
+                </TableView>
+
+                <HBox spacing="8">
+                    <Button text="Nova categoria"
+                            onAction="#onNew"
+                            maxWidth="Infinity"
+                            HBox.hgrow="ALWAYS"/>
+
+                    <Button text="Excluir"
+                            onAction="#onDelete"/>
+                </HBox>
+            </VBox>
+
+            <!-- FORMULÁRIO ROLÁVEL -->
+            <ScrollPane fitToWidth="true"
+                        hbarPolicy="NEVER"
+                        vbarPolicy="AS_NEEDED">
+
+                <content>
+                    <VBox spacing="14" fillWidth="true">
+                        <padding>
+                            <Insets top="10" right="15"
+                                    bottom="15" left="12"/>
+                        </padding>
+
+                        <!-- DADOS DA CATEGORIA -->
+                        <Label text="Dados da categoria"
+                               styleClass="section-title"/>
+
+                        <GridPane hgap="10" vgap="10">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="100"/>
+                                <ColumnConstraints hgrow="ALWAYS"/>
+                            </columnConstraints>
+
+                            <Label text="Nome:"
+                                   GridPane.rowIndex="0"/>
+
+                            <TextField fx:id="txtCategoryName"
+                                       promptText="Nome da categoria"
+                                       prefWidth="300"
+                                       maxWidth="420"
+                                       GridPane.columnIndex="1"
+                                       GridPane.rowIndex="0"/>
+
+                            <Label text="Vida útil:"
+                                   GridPane.rowIndex="1"/>
+
+                            <HBox alignment="CENTER_LEFT"
+                                  spacing="8"
+                                  GridPane.columnIndex="1"
+                                  GridPane.rowIndex="1">
+
+                                <TextField fx:id="txtShelfLife"
+                                           promptText="Ex.: 142"
+                                           prefWidth="100"
+                                           maxWidth="120"/>
+
+                                <Label text="dias"/>
+                            </HBox>
+                        </GridPane>
+
+                        <Separator/>
+
+                        <!-- PRODUTOS -->
+                        <Label text="Produtos vinculados"
+                               styleClass="section-title"/>
+
+                        <Label
+                                text="Adicione os códigos dos produtos que pertencem a esta categoria."
+                                wrapText="true"
+                                styleClass="subtitle"/>
+
+                        <HBox spacing="8" alignment="CENTER_LEFT">
+                            <TextField fx:id="txtProductCode"
+                                       promptText="Código do produto"
+                                       HBox.hgrow="ALWAYS"/>
+
+                            <Button text="Adicionar"
+                                    onAction="#onAddProduct"/>
+                        </HBox>
+
+                        <TableView fx:id="tableProducts"
+                                   prefHeight="260"
+                                   minHeight="150"
+                                   VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colProductCode"
+                                             text="Código do produto"
+                                             prefWidth="250"/>
+                            </columns>
+                        </TableView>
+
+                        <Button fx:id="btnRemoveProduct"
+                                text="Remover produto selecionado"
+                                onAction="#onRemoveProduct"
+                                maxWidth="Infinity"/>
+
+                        <Separator/>
+
+                        <Button text="Aplicar alterações ao cadastro"
+                                onAction="#onApply"
+                                maxWidth="Infinity"/>
+
+                    </VBox>
+                </content>
+            </ScrollPane>
+
+        </SplitPane>
+    </center>
+
+    <!-- RODAPÉ FIXO -->
+    <bottom>
+        <VBox spacing="8">
+            <padding>
+                <Insets top="10" right="20"
+                        bottom="15" left="20"/>
+            </padding>
+
+            <Separator/>
+
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label fx:id="lblStatus"
+                       text="Pronto."
+                       HBox.hgrow="ALWAYS"
+                       wrapText="true"/>
+
+                <Button text="Recarregar"
+                        onAction="#onReload"/>
+
+                <Button text="Salvar no JSON"
+                        onAction="#onSave"
+                        defaultButton="true"/>
+            </HBox>
+        </VBox>
+    </bottom>
+
+</BorderPane>
