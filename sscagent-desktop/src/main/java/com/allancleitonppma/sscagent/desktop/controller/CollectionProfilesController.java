@@ -354,6 +354,16 @@ public class CollectionProfilesController {
     @FXML
     private void onSave() {
         try {
+            if (txtId.getText().isBlank()
+                    && txtProduct.getText().isBlank()) {
+                CollectionProfileLoader.save(
+                        Path.of("Data", "collection-profiles.json"),
+                        new ArrayList<>(profiles));
+                dirty = false;
+                updateStatus();
+                return;
+            }
+
             CollectionProfile profile = buildProfile();
 
             for (CollectionProfile existing : profiles) {
