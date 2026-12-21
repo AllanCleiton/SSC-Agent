@@ -5,7 +5,6 @@ import com.allancleitonppma.sscagent.application.model.PickingConfig;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -25,8 +24,6 @@ import java.util.Objects;
  */
 public class PickingConfigLoader {
 
-    /** Recurso embutido no classpath com a configuração de picking. */
-    public static final String DEFAULT_RESOURCE = "configurations/picking-config.json";
 
     /** DTO interno: espelha o formato do picking-config.json.
      *
@@ -97,27 +94,22 @@ public class PickingConfigLoader {
      * (configurations/picking-config.json, dentro de resources).
      * Falha com mensagem clara se o recurso não estiver empacotado.
      */
+    /**
+     * Carrega a configuração do arquivo externo
+     * localizado na pasta Data da raiz do sistema.
+     */
     public static PickingConfig loadDefault() throws IOException {
-        // Buscar pela própria classe (mesmo módulo), não pelo classloader:
-        // com JPMS o classloader não enxerga o recurso dentro do módulo fechado.
-        InputStream in = PickingConfigLoader.class.getResourceAsStream("/" + DEFAULT_RESOURCE);
-        if (in == null) {
+
+        Path path = Path.of("Data", "picking-config.json");
+
+        if (!Files.exists(path)) {
             throw new IOException(
-                    "Configuração embutida não encontrada no classpath: " + DEFAULT_RESOURCE
-                            + " — verificar se o picking-config.json está em "
-                            + "sscagent-infrastructure/src/main/resources/configurations/");
+                    "Arquivo de configuração não encontrado: "
+                            + path.toAbsolutePath()
+            );
         }
-        try (in) {
-            PickingConfigDto dto =
-                    new ObjectMapper().readValue(in, PickingConfigDto.class);
-            return converter(dto, "Configuração embutida inválida: " + DEFAULT_RESOURCE);
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException(
-                    "Configuração embutida inválida: " + DEFAULT_RESOURCE
-                            + " — " + e.getMessage(), e);
-        }
+
+        return load(path);
     }
 
     /** Salva a configuração em JSON (formatado) no caminho informado. */

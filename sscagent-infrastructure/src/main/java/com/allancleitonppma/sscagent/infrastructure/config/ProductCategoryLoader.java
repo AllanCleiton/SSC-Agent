@@ -24,9 +24,6 @@ import java.util.Objects;
  */
 public class ProductCategoryLoader {
 
-    /** Recurso embutido no classpath com a lista de categorias. */
-    public static final String DEFAULT_RESOURCE = "configurations/product-categories.json";
-
     /** DTO interno: espelha o formato do product-categories.json.
      *
      * <p>Público de propósito: o Jackson instancia o DTO por reflexão
@@ -85,25 +82,17 @@ public class ProductCategoryLoader {
      * Falha com mensagem clara se o recurso não estiver empacotado.
      */
     public static List<ProductCategory> loadDefault() throws IOException {
-        // Buscar pela própria classe (mesmo módulo), não pelo classloader:
-        // com JPMS o classloader não enxerga o recurso dentro do módulo fechado.
-        InputStream in = ProductCategoryLoader.class.getResourceAsStream("/" + DEFAULT_RESOURCE);
-        if (in == null) {
+
+        Path path = Path.of("Data", "product-categories.json");
+
+        if (!Files.exists(path)) {
             throw new IOException(
-                    "Categorias de produto embutidas não encontradas no classpath: "
-                            + DEFAULT_RESOURCE
-                            + " — verificar se o product-categories.json está em "
-                            + "sscagent-infrastructure/src/main/resources/configurations/");
+                    "Arquivo de categorias de produto não encontrado: "
+                            + path.toAbsolutePath()
+            );
         }
-        try (in) {
-            List<ProductCategoryDto> dtos =
-                    new ObjectMapper().readValue(in, tipoLista());
-            return converter(dtos);
-        } catch (Exception e) {
-            throw new IOException(
-                    "Categorias de produto embutidas inválidas: " + DEFAULT_RESOURCE
-                            + " — " + e.getMessage(), e);
-        }
+
+        return load(path);
     }
 
     /** Salva a lista de categorias em JSON (formatado) no caminho informado. */

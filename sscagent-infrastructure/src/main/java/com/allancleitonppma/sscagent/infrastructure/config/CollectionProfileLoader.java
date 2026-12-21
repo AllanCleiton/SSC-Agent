@@ -51,9 +51,6 @@ import java.util.Objects;
  */
 public class CollectionProfileLoader {
 
-    /** Recurso embutido no classpath com a lista de perfis de coleta. */
-    public static final String DEFAULT_RESOURCE = "configurations/collection-profiles.json";
-
     /** DTO interno: espelha o formato do collection-profiles.json.
      *
      * <p>Público de propósito: o Jackson instancia o DTO por reflexão
@@ -138,32 +135,21 @@ public class CollectionProfileLoader {
     }
 
     /**
-     * Carrega os perfis embutidos no classpath deste módulo
-     * (configurations/collection-profiles.json, dentro de resources).
-     * Falha com mensagem clara se o recurso não estiver empacotado.
+     * Carrega os perfis de coleta do arquivo externo
+     * localizado na pasta Data da raiz do sistema.
      */
     public static List<CollectionProfile> loadDefault() throws IOException {
-        // Buscar pela própria classe (mesmo módulo), não pelo classloader:
-        // com JPMS o classloader não enxerga o recurso dentro do módulo fechado.
-        InputStream in = CollectionProfileLoader.class.getResourceAsStream("/" + DEFAULT_RESOURCE);
-        if (in == null) {
+
+        Path path = Path.of("Data", "collection-profiles.json");
+
+        if (!Files.exists(path)) {
             throw new IOException(
-                    "Perfis de coleta embutidos não encontrados no classpath: " + DEFAULT_RESOURCE
-                            + " — verificar se o collection-profiles.json está em "
-                            + "sscagent-infrastructure/src/main/resources/configurations/");
+                    "Arquivo de perfis de coleta não encontrado: "
+                            + path.toAbsolutePath()
+            );
         }
-        try (in) {
-            List<CollectionProfileDto> dtos =
-                    new ObjectMapper().readValue(in, tipoLista());
-            return converter(dtos,
-                    "Perfis de coleta embutidos inválidos: " + DEFAULT_RESOURCE);
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException(
-                    "Perfis de coleta embutidos inválidos: " + DEFAULT_RESOURCE
-                            + " — " + e.getMessage(), e);
-        }
+
+        return load(path);
     }
 
     /** Salva a lista de perfis em JSON (formatado) no caminho informado. */

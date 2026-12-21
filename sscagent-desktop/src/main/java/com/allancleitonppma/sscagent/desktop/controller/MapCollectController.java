@@ -71,9 +71,7 @@ public class MapCollectController implements Initializable {
      * Mesmo caminho fixo do Pallet.xls usado na geração
      * (OrderChargeFileController), enquanto não há seletor de arquivo.
      */
-    private static final Path PALLET_FILE = Path.of(
-            "C:\\Users\\allan\\Documents\\MyWorkspace\\SSCAgent\\SSCAGENT"
-                    + "\\sscagent-desktop\\src\\main\\resources\\Data\\Pallet.xls");
+    private static final Path PALLET_FILE = Path.of("Data","Pallet.xls");
 
     @FXML
     private VBox paneMapCollect;

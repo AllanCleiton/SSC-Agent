@@ -100,9 +100,9 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             loadIdClients();
 
             var importPallet = new ImportPallet(
-                    new ExcelLoaderPallet(Path.of("C:\\Users\\allan\\Documents\\MyWorkspace\\SSCAgent\\SSCAGENT\\sscagent-desktop\\src\\main\\resources\\Data\\Pallet.xls")));
+                    new ExcelLoaderPallet(Path.of("Data","Pallet.xls")));
             var importStockBox = new ImportStockBox(
-                    new ExcelLoaderStockBox(Path.of("C:\\Users\\allan\\Documents\\MyWorkspace\\SSCAgent\\SSCAGENT\\sscagent-desktop\\src\\main\\resources\\Data\\StockBox.xls")));
+                    new ExcelLoaderStockBox(Path.of("Data","StockBox.xls")));
 
             var converter = new OrderPreviewConverter(new InterpretationEngine());
             var interpretedOrders = converter.converter(orders);

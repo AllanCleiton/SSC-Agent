@@ -6,7 +6,6 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -32,9 +31,6 @@ import java.util.Objects;
  * {@code sscagent-infrastructure/src/main/resources/configurations/client-conditions.json}.</p>
  */
 public class ClientConditionLoader {
-
-    /** Recurso embutido no classpath com a lista de condições de cliente. */
-    public static final String DEFAULT_RESOURCE = "configurations/client-conditions.json";
 
     /** DTO interno: espelha o formato do client-conditions.json.
      *
@@ -122,33 +118,21 @@ public class ClientConditionLoader {
     }
 
     /**
-     * Carrega as condições de cliente embutidas no classpath deste módulo
-     * (configurations/client-conditions.json, dentro de resources).
-     * Falha com mensagem clara se o recurso não estiver empacotado.
+     * Carrega as condições de cliente do arquivo externo
+     * localizado na pasta Data da raiz do sistema.
      */
     public static List<ClientCondition> loadDefault() throws IOException {
-        // Buscar pela própria classe (mesmo módulo), não pelo classloader:
-        // com JPMS o classloader não enxerga o recurso dentro do módulo fechado.
-        InputStream in = ClientConditionLoader.class.getResourceAsStream("/" + DEFAULT_RESOURCE);
-        if (in == null) {
+
+        Path path = Path.of("Data", "client-conditions.json");
+
+        if (!Files.exists(path)) {
             throw new IOException(
-                    "Condições de cliente embutidas não encontradas no classpath: "
-                            + DEFAULT_RESOURCE
-                            + " — verificar se o client-conditions.json está em "
-                            + "sscagent-infrastructure/src/main/resources/configurations/");
+                    "Arquivo de condições de cliente não encontrado: "
+                            + path.toAbsolutePath()
+            );
         }
-        try (in) {
-            List<ClientConditionDto> dtos =
-                    new ObjectMapper().readValue(in, tipoLista());
-            return converter(dtos,
-                    "Condições de cliente embutidas inválidas: " + DEFAULT_RESOURCE);
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException(
-                    "Condições de cliente embutidas inválidas: " + DEFAULT_RESOURCE
-                            + " — " + e.getMessage(), e);
-        }
+
+        return load(path);
     }
 
     /** Salva a lista de condições de cliente em JSON (formatado) no caminho informado. */

@@ -32,7 +32,7 @@ public class ExcelLoaderPallet implements PalletReader {
     public ExcelLoaderPallet(Path path) throws IOException {
         this.arquivo = path;
         AddressProfileLoader addressProfileLoader = new AddressProfileLoader();
-        addressProfile = addressProfileLoader.load(Path.of("C:\\Users\\allan\\Documents\\MyWorkspace\\SSCAgent\\SSCAGENT\\sscagent-infrastructure\\src\\main\\resources\\addressProfile.yaml")).getAddressProfile();
+        addressProfile = addressProfileLoader.load(Path.of("Data", "addressProfile.yaml")).getAddressProfile();
 
     }
 
