@@ -2,17 +2,21 @@
 /* =========================================================
    SSC AGENT - CONDIÇÕES DE CLIENTES
    Tema: Dark Industrial
-   Estilo exclusivo desta tela
+   CSS exclusivo da tela
+   ========================================================= */
+
+/* =========================================================
+   RAIZ E CORES GERAIS
    ========================================================= */
 
 .client-conditions-view {
-    -fx-background-color: #1E2329;
     -fx-font-family: "Segoe UI";
+    -fx-background-color: #1E2329;
 }
 
-/* =========================================================
-   CABEÇALHO
-   ========================================================= */
+.client-conditions-view .label {
+    -fx-text-fill: #E8EDF2;
+}
 
 .client-conditions-view .title {
     -fx-text-fill: #F0F3F6;
@@ -32,21 +36,22 @@
 }
 
 /* =========================================================
-   PAINÉIS
+   SPLIT PANE E PAINÉIS
    ========================================================= */
-
-.client-conditions-view > .center {
-    -fx-background-color: #1E2329;
-}
 
 .client-conditions-view .split-pane {
     -fx-background-color: #1E2329;
-    -fx-padding: 8px;
+    -fx-padding: 5px 8px 8px 8px;
 }
 
 .client-conditions-view .split-pane-divider {
     -fx-background-color: #3B444F;
     -fx-padding: 0 1px 0 1px;
+}
+
+.client-conditions-view .client-list-panel {
+    -fx-background-color: #1E2329;
+    -fx-padding: 8px;
 }
 
 /* =========================================================
@@ -59,28 +64,29 @@
 }
 
 /* =========================================================
-   CAMPOS DE TEXTO
+   TEXT FIELDS
    ========================================================= */
 
 .client-conditions-view .text-field {
-    -fx-background-color: #252B32;
+    -fx-background-color: #46515D, #252B32;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 5px, 4px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 5px;
     -fx-text-fill: #E8EDF2;
-    -fx-prompt-text-fill: #7F8B98;
+    -fx-prompt-text-fill: #8995A2;
     -fx-highlight-fill: #315FAD;
     -fx-highlight-text-fill: white;
-    -fx-border-color: #46515D;
-    -fx-border-radius: 5px;
-    -fx-background-radius: 5px;
-    -fx-padding: 7px 9px;
+    -fx-padding: 6px 9px;
     -fx-font-size: 12px;
 }
 
 .client-conditions-view .text-field:hover {
-    -fx-border-color: #697585;
+    -fx-background-color: #697585, #252B32;
 }
 
 .client-conditions-view .text-field:focused {
-    -fx-border-color: #3D8BFF;
+    -fx-background-color: #3D8BFF, #252B32;
     -fx-effect: dropshadow(
         gaussian,
         rgba(61,139,255,0.20),
@@ -88,28 +94,32 @@
     );
 }
 
+.client-conditions-view .text-field:disabled {
+    -fx-opacity: 0.55;
+}
+
 /* =========================================================
    COMBOBOX
    ========================================================= */
 
 .client-conditions-view .combo-box {
-    -fx-background-color: #252B32;
-    -fx-border-color: #46515D;
-    -fx-border-radius: 5px;
-    -fx-background-radius: 5px;
+    -fx-background-color: #46515D, #252B32;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 5px, 4px;
+    -fx-border-color: transparent;
     -fx-pref-height: 34px;
 }
 
 .client-conditions-view .combo-box:hover {
-    -fx-border-color: #697585;
+    -fx-background-color: #697585, #252B32;
 }
 
 .client-conditions-view .combo-box:focused {
-    -fx-border-color: #3D8BFF;
+    -fx-background-color: #3D8BFF, #252B32;
 }
 
 .client-conditions-view .combo-box .list-cell {
-    -fx-background-color: #252B32;
+    -fx-background-color: transparent;
     -fx-text-fill: #E8EDF2;
     -fx-padding: 7px 9px;
 }
@@ -160,7 +170,7 @@
 }
 
 /* =========================================================
-   TABELAS
+   TABELAS - ESTRUTURA
    ========================================================= */
 
 .client-conditions-view .table-view {
@@ -169,18 +179,25 @@
     -fx-control-inner-background-alt: #29313A;
     -fx-table-cell-border-color: #343D47;
     -fx-border-color: #3B444F;
-    -fx-border-radius: 6px;
-    -fx-background-radius: 6px;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
     -fx-padding: 0;
 }
 
-.client-conditions-view .table-view .column-header-background {
+.client-conditions-view .table-view .virtual-flow,
+.client-conditions-view .table-view .clipped-container {
+    -fx-background-color: #252B32;
+}
+
+/* Cabeçalho */
+.client-conditions-view .table-view .column-header-background,
+.client-conditions-view .table-view .column-header-background .filler,
+.client-conditions-view .table-view .column-header-background .show-hide-columns-button,
+.client-conditions-view .table-view .column-header {
     -fx-background-color: #17202A;
-    -fx-background-radius: 6px 6px 0 0;
 }
 
 .client-conditions-view .table-view .column-header {
-    -fx-background-color: #17202A;
     -fx-border-color: #3B444F;
     -fx-border-width: 0 1px 1px 0;
     -fx-size: 34px;
@@ -193,6 +210,7 @@
     -fx-alignment: CENTER_LEFT;
 }
 
+/* Células */
 .client-conditions-view .table-view .table-cell {
     -fx-text-fill: #DCE2E8;
     -fx-font-size: 12px;
@@ -223,8 +241,41 @@
     -fx-text-fill: white;
 }
 
+.client-conditions-view .table-view .corner {
+    -fx-background-color: #17202A;
+}
+
 .client-conditions-view .table-view .placeholder .label {
     -fx-text-fill: #7F8B98;
+}
+
+/* =========================================================
+   PAINEL ESQUERDO - LISTA DE CLIENTES
+   ========================================================= */
+
+.client-conditions-view .client-list-panel {
+    -fx-background-color: #1E2329;
+}
+
+.client-conditions-view .client-list-panel .table-view {
+    -fx-background-color: #252B32;
+    -fx-border-color: #3B444F;
+}
+
+.client-conditions-view .client-list-panel .table-row-cell {
+    -fx-background-color: #252B32;
+}
+
+.client-conditions-view .client-list-panel .table-row-cell:odd {
+    -fx-background-color: #29313A;
+}
+
+.client-conditions-view .client-list-panel .table-row-cell:selected {
+    -fx-background-color: #315FAD;
+}
+
+.client-conditions-view .client-list-panel .button {
+    -fx-min-height: 30px;
 }
 
 /* =========================================================
@@ -256,24 +307,37 @@
 }
 
 /* =========================================================
-   ROLAGEM
+   SCROLL PANE
    ========================================================= */
 
-.client-conditions-view .scroll-bar {
+.client-conditions-view .scroll-pane {
+    -fx-background-color: #1E2329;
+    -fx-border-color: transparent;
+}
+
+.client-conditions-view .scroll-pane > .viewport {
+    -fx-background-color: #1E2329;
+}
+
+.client-conditions-view .scroll-pane .scroll-bar {
     -fx-background-color: #252B32;
 }
 
-.client-conditions-view .scroll-bar .thumb {
+.client-conditions-view .scroll-pane .scroll-bar:vertical {
+    -fx-pref-width: 10px;
+}
+
+.client-conditions-view .scroll-pane .scroll-bar .thumb {
     -fx-background-color: #4A5562;
     -fx-background-radius: 5px;
 }
 
-.client-conditions-view .scroll-bar .thumb:hover {
+.client-conditions-view .scroll-pane .scroll-bar .thumb:hover {
     -fx-background-color: #697585;
 }
 
-.client-conditions-view .scroll-bar .increment-button,
-.client-conditions-view .scroll-bar .decrement-button {
+.client-conditions-view .scroll-pane .scroll-bar .increment-button,
+.client-conditions-view .scroll-pane .scroll-bar .decrement-button {
     -fx-background-color: #252B32;
 }
 
