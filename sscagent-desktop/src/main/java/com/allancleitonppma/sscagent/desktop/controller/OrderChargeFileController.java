@@ -37,7 +37,8 @@ import javafx.application.Platform;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class OrderChargeFileController implements Initializable, DataChangeListener {
-
+    @FXML
+    private ProgressBar progressGeneration;
     @FXML
     public Button btnConsolidate;
     @FXML
@@ -156,6 +157,11 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                         ProductCategoryLoader.loadDefault()
                 );
 
+                generateCollectionMap.setProgressListener((done, total) -> {
+                    updateProgress(done, total);
+                    updateMessage("Gerando mapa... " + done + " de " + total);
+                });
+
                 // Geração propriamente dita.
                 generateCollectionMap.toGenerate(interpretedOrders);
 
@@ -185,6 +191,9 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         };
 
         task.setOnSucceeded(event -> {
+            progressGeneration.progressProperty().unbind();
+            progressGeneration.setProgress(0);
+            progressGeneration.setVisible(false);
 
             try {
                 List<PickingMap> generatedMaps = task.getValue();
@@ -217,6 +226,9 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         });
 
         task.setOnFailed(event -> {
+            progressGeneration.progressProperty().unbind();
+            progressGeneration.setProgress(0);
+            progressGeneration.setVisible(false);
 
             Throwable error = task.getException();
 
@@ -232,6 +244,9 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         });
 
         task.setOnCancelled(event -> {
+            progressGeneration.progressProperty().unbind();
+            progressGeneration.setProgress(0);
+            progressGeneration.setVisible(false);
 
             lbStatusApply.setText("Geração cancelada.");
 
@@ -241,6 +256,10 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
         Thread thread = new Thread(task, "sscagent-map-generation");
         thread.setDaemon(true);
+
+        progressGeneration.progressProperty().bind(task.progressProperty());
+        progressGeneration.setVisible(true);
+
         thread.start();
     }
 

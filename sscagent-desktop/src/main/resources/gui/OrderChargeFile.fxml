@@ -9,12 +9,13 @@
 <?import javafx.scene.layout.VBox?>
 
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ProgressBar?>
 <VBox spacing="10.0" styleClass="order-charge-file" stylesheets="@../css/OrderChargeFile.css" xmlns="http://javafx.com/javafx/21.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.OrderChargeFileController">
 
     <HBox spacing="10.0" styleClass="import-bar">
 
         <TextField fx:id="txtImportPath" promptText="Caminho do aquivo" styleClass="text-field" HBox.hgrow="ALWAYS" />
-
+        <ProgressBar fx:id="progressGeneration" prefWidth="220.0" progress="0.0" visible="false" />
         <Button fx:id="btnLoaderFile" onAction="#onLoaderAction" text="Abrir" />
         <Button fx:id="btnConsolidate" onAction="#onBtnConsolidateAction" text="Consolidar" />
 

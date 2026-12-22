@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 /**
  * Orquestrador: recebe a lista de pedidos consolidados, escolhe a
@@ -125,6 +126,19 @@ public class GenerateCollectionMap {
 
     private final List<PickingMap> generatedMaps = new ArrayList<>();
 
+    private BiConsumer<Integer, Integer> progressListener;
+
+    public void setProgressListener(
+            BiConsumer<Integer, Integer> progressListener) {
+        this.progressListener = progressListener;
+    }
+
+    private void notifyProgress(int done, int total) {
+        if (progressListener != null) {
+            progressListener.accept(done, total);
+        }
+    }
+
     /**
      * Mantido só por compatibilidade: sem imports e sem config o
      * {@link #toGenerate(List)} falha com mensagem clara. Usar o
@@ -191,6 +205,10 @@ public class GenerateCollectionMap {
 
         // Carrega uma vez só: a ocupação da rua vale para todos os
         // pedidos desta separação.
+        int total = orders.size();
+        int done = 0;
+        notifyProgress(done, total);
+
         Set<String> occupiedAddresses = importPallet.occupiedAddresses();
 
         for (InterpretedOrder order : orders) {
@@ -198,6 +216,8 @@ public class GenerateCollectionMap {
             PickingMap map = strategy.generated(order, importPallet, importStockBox);
             generatedMaps.add(map);
             afterGenerate(order, map);
+            done++;
+            notifyProgress(done, total);
         }
     }
 
