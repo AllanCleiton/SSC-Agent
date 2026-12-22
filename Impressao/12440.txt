@@ -1,0 +1,14 @@
+Separação da Empilhadeira.
+11046      127cx   Cam 3  Rua 11 = 2C 3C 5B->27cx
+
+Separação do chão.
+11103      1cx     Cam 3  Rua 1 = 1C->1cx
+11019      2cx     Cam 3  Rua 2 = 1C->2cx
+11075      2cx     Cam 3  Rua 7 = 1A->2cx
+11074      7cx     Cam 3  Rua 8 = 1A->7cx
+11024      12cx    Cam 3  Rua 10 = 1A->12cx
+11076      15cx    Cam 3  Rua 15 = 1A 1B->12cx
+11073      5cx     Cam 3  Rua 19 = 1B->5cx
+
+Produtos não encontrados / pendências.
+11310  faltam 2cx

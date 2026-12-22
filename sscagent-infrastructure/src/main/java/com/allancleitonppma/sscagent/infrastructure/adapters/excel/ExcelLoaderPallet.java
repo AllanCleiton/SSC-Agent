@@ -152,8 +152,10 @@ public class ExcelLoaderPallet implements PalletReader {
         pallet.setStatus(palletDto.situacao);
         pallet.setProductCode(palletDto.apontamento);
         pallet.setProductDescription(palletDto.produto);
-        pallet.setExpectedBoxCount(palletDto.totalCaixas);
-        pallet.setDaysToExpire(palletDto.diasAVencer);
+
+        pallet.setExpectedBoxCount(palletDto.totalCaixas == null ? 0 : palletDto.totalCaixas);
+        pallet.setDaysToExpire(palletDto.diasAVencer == null ? 0 : palletDto.diasAVencer);
+
         pallet.setAddress( addressParser.parse(palletDto.local));  //<- tem que consertar aqui.
         pallet.setSankhyaId(IdIntegration.getIntegrationIds().get(palletDto.apontamento));
 

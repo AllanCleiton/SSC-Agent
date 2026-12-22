@@ -25,6 +25,14 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelStockUpdater;
+import javafx.concurrent.Task;
+import javafx.scene.control.TextInputDialog;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Path;
@@ -115,6 +123,17 @@ public class MapCollectController implements Initializable {
 
     private Map<String, Integer> reservedCache = Map.of();
 
+    @FXML
+    private Button btnPrint;
+    @FXML
+    private Label lbPrintStatus;
+
+    private static final Path STOCKBOX_FILE =
+            Path.of("Data", "StockBox.xls");
+
+    private final AtomicBoolean printDone = new AtomicBoolean(false);
+
+
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
         txtQtdeRequired.textProperty().addListener(
@@ -136,6 +155,15 @@ public class MapCollectController implements Initializable {
         originalPalletIdsByMap.clear();
         selectedMapIndex = -1;
         cells.clear();
+        printDone.set(false);
+        if (btnPrint != null) {
+            btnPrint.setDisable(maps.isEmpty());
+        }
+        if (lbPrintStatus != null) {
+            lbPrintStatus.textProperty().unbind();
+            lbPrintStatus.setText("Updates: 0  Falhas: 0");
+            lbPrintStatus.setStyle("");
+        }
         reservedCache = Map.of();
 
         for (int i = 0; i < maps.size(); i++) {
@@ -663,6 +691,145 @@ public class MapCollectController implements Initializable {
             // Passando da meta ou com erro, o Aplicar bloqueia.
             btnApplyMap.setDisable(map == null || boxMap
                     || hasError || overGoal);
+        }
+    }
+
+    @FXML
+    public void onPrintAction() {
+        if (maps.isEmpty() || printDone.get()) {
+            return;
+        }
+
+        TextInputDialog nameDialog = new TextInputDialog();
+        nameDialog.setTitle("Imprimir mapas");
+        nameDialog.setHeaderText("Nome do arquivo de impressão");
+        nameDialog.setContentText("Nome:");
+        Optional<String> answer = nameDialog.showAndWait();
+        if (answer.isEmpty() || answer.get().isBlank()) {
+            return;
+        }
+        String fileName = answer.get().trim()
+                .replaceAll("[\\\\/:*?\"<>|]", "_");
+        if (!fileName.toLowerCase().endsWith(".txt")) {
+            fileName += ".txt";
+        }
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Gerar " + fileName + " em Impressao/ e atualizar "
+                        + "Pallet.xls e StockBox.xls com a baixa de "
+                        + maps.size() + " mapas?",
+                ButtonType.OK, ButtonType.CANCEL);
+        confirm.setHeaderText("Imprimir e atualizar estoque");
+        Optional<ButtonType> confirmed = confirm.showAndWait();
+        if (confirmed.isEmpty() || confirmed.get() != ButtonType.OK) {
+            return;
+        }
+
+        printDone.set(true);
+        btnPrint.setDisable(true);
+
+        String txtResult;
+        try {
+            Path folder = Path.of("Impressao");
+            Files.createDirectories(folder);
+            Path txt = folder.resolve(fileName);
+            String text = new CollectionMapFormatter().format(maps);
+            Files.writeString(txt, text, StandardCharsets.UTF_8);
+            txtResult = "Txt gerado: " + txt.toAbsolutePath();
+        } catch (IOException e) {
+            txtResult = "Falha no txt: " + e.getMessage();
+        }
+
+        runStockUpdate(txtResult);
+    }
+
+    private void runStockUpdate(String txtResult) {
+        List<PickingMap> toUpdate = new ArrayList<>(maps);
+        ExcelStockUpdater updater = new ExcelStockUpdater(
+                Path.of("Data", "Pallet.xls"), STOCKBOX_FILE);
+
+        Task<List<String>> task = new Task<>() {
+            @Override
+            protected List<String> call() {
+                List<String> failures = new ArrayList<>();
+                int updates = 0;
+                updateMessage("Updates: 0  Falhas: 0");
+                for (int i = 0; i < toUpdate.size(); i++) {
+                    Path palletSnapshot = null;
+                    Path stockSnapshot = null;
+                    try {
+                        palletSnapshot = snapshot(Path.of("Data", "Pallet.xls"));
+                        stockSnapshot = snapshot(STOCKBOX_FILE);
+                        updater.applyMap(toUpdate.get(i));
+                        updates++;
+                        Files.deleteIfExists(palletSnapshot);
+                        Files.deleteIfExists(stockSnapshot);
+                    } catch (Exception e) {
+                        failures.add("Mapa " + (i + 1) + ": " + e.getMessage());
+                        try {
+                            restore(palletSnapshot, Path.of("Data", "Pallet.xls"));
+                            restore(stockSnapshot, STOCKBOX_FILE);
+                            if (palletSnapshot != null) Files.deleteIfExists(palletSnapshot);
+                            if (stockSnapshot != null) Files.deleteIfExists(stockSnapshot);
+                        } catch (Exception rollbackError) {
+                            failures.add("Mapa " + (i + 1)
+                                    + ": rollback falhou, backups preservados: "
+                                    + palletSnapshot + " e " + stockSnapshot);
+                        }
+                    }
+                    updateMessage("Updates: " + updates + "  Falhas: " + failures.size());
+                }
+                return failures;
+            }
+        };
+
+        lbPrintStatus.textProperty().bind(task.messageProperty());
+        task.messageProperty().addListener((observable, oldValue, newValue) -> {
+            boolean hasFailure = newValue != null && !newValue.endsWith("Falhas: 0");
+            lbPrintStatus.setStyle(hasFailure ? "-fx-text-fill: #E5484D;" : "");
+        });
+
+        task.setOnSucceeded(event -> {
+            lbPrintStatus.textProperty().unbind();
+            List<String> failures = task.getValue();
+            StringBuilder report = new StringBuilder(txtResult);
+            report.append("\nBaixa: ").append(lbPrintStatus.getText());
+            if (!failures.isEmpty()) {
+                report.append("\n\nFalhas:");
+                for (String failure : failures) {
+                    report.append("\n- ").append(failure);
+                }
+            }
+            new Alert(failures.isEmpty()
+                    ? Alert.AlertType.INFORMATION
+                    : Alert.AlertType.WARNING,
+                    report.toString(), ButtonType.OK).showAndWait();
+        });
+
+        task.setOnFailed(event -> {
+            lbPrintStatus.textProperty().unbind();
+            lbPrintStatus.setText("Updates: ?  Falhas: ?");
+            lbPrintStatus.setStyle("-fx-text-fill: #E5484D;");
+            new Alert(Alert.AlertType.ERROR,
+                    txtResult + "\nBaixa interrompida: "
+                            + task.getException().getMessage(),
+                    ButtonType.OK).showAndWait();
+        });
+
+        Thread thread = new Thread(task, "sscagent-stock-update");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private Path snapshot(Path file) throws IOException {
+        Path copy = file.resolveSibling(file.getFileName() + ".snapshot");
+        Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
+        return copy;
+    }
+
+    private void restore(Path snapshot, Path file) throws IOException {
+        if (snapshot != null && Files.exists(snapshot)) {
+            Files.copy(snapshot, file, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
