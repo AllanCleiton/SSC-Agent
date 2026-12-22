@@ -8,6 +8,7 @@ import com.allancleitonppma.sscagent.domain.model.entities.productEntities.Stock
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Address;
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
+import com.allancleitonppma.sscagent.infrastructure.config.LastVisitedPalletStore;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
@@ -112,6 +113,8 @@ public class MapCollectController implements Initializable {
     private int selectedMapIndex = -1;
     private final List<PositionCell> cells = new ArrayList<>();
 
+    private Map<String, Integer> reservedCache = Map.of();
+
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
         txtQtdeRequired.textProperty().addListener(
@@ -133,6 +136,7 @@ public class MapCollectController implements Initializable {
         originalPalletIdsByMap.clear();
         selectedMapIndex = -1;
         cells.clear();
+        reservedCache = Map.of();
 
         for (int i = 0; i < maps.size(); i++) {
             PickingMap map = maps.get(i);
@@ -227,10 +231,11 @@ public class MapCollectController implements Initializable {
 
     private void selectMap(int index) {
         selectedMapIndex = index;
+        rebuildReservedCache();
         PickingMap map = maps.get(index);
         int planned = map.getPallets().isEmpty()
                 ? map.getBoxes().size() : map.getPlannedBoxes();
-        txtQtdeRequired.setText(String.valueOf(planned));
+        txtQtdeRequired.setText(String.valueOf(map.getRequestedBoxes() != null ? map.getRequestedBoxes() : planned));
         buildMatrix(index);
         updateTopBar(map);
         updateTotals();
@@ -564,12 +569,41 @@ public class MapCollectController implements Initializable {
         return quantity == null ? 0 : quantity;
     }
 
+    private void rebuildReservedCache() {
+        Map<String, Integer> reserved = new HashMap<>();
+        for (int i = 0; i < maps.size(); i++) {
+            if (i == selectedMapIndex) continue;
+            PickingMap other = maps.get(i);
+            for (Pallet pallet : other.getPallets()) {
+                if (pallet == null || pallet.getPalletID() == null) continue;
+                String id = pallet.getPalletID().trim();
+                boolean partial = other.getPalletToRemoveBoxes() != null
+                        && other.getPalletToRemoveBoxes().getPalletID() != null
+                        && id.equals(other.getPalletToRemoveBoxes().getPalletID().trim());
+                int quantity = partial && other.getQuantityToRemove() != null
+                        ? other.getQuantityToRemove()
+                        : pallet.getExpectedBoxCount();
+                reserved.merge(id, quantity, Integer::sum);
+            }
+        }
+        reservedCache = reserved;
+    }
+
+    private int reservedInOtherMaps(String palletId) {
+        if (palletId == null) return 0;
+        return reservedCache.getOrDefault(palletId.trim(), 0);
+    }
+
+    private int availableFor(PositionCell cell) {
+        return cell.total - reservedInOtherMaps(cell.pallet.getPalletID());
+    }
+
     private boolean cellHasError(PositionCell cell, int partialCount) {
         if (!cell.button.isSelected()) {
             return false;
         }
         Integer quantity = parseQuantity(cell.quantityField.getText());
-        if (quantity == null || quantity <= 0 || quantity > cell.total) {
+        if (quantity == null || quantity <= 0 || quantity > availableFor(cell)) {
             return true;
         }
         // Só um parcial: o PickingMap guarda um palete parcial só.
@@ -659,6 +693,19 @@ public class MapCollectController implements Initializable {
             updateTotals();
             return;
         }
+
+        for (PositionCell cell : chosen) {
+            int available = availableFor(cell);
+            if (selectedQuantity(cell) > available) {
+                new Alert(Alert.AlertType.ERROR,
+                        "Palete já reservado em outro mapa. Neste só cabem "
+                                + Math.max(available, 0) + "cx.",
+                        ButtonType.OK).showAndWait();
+                updateTotals();
+                return;
+            }
+        }
+
         if (selected < goal) {
             Alert warning = new Alert(Alert.AlertType.CONFIRMATION,
                     "Faltam " + (goal - selected) + "cx para a quantidade "
@@ -690,8 +737,16 @@ public class MapCollectController implements Initializable {
         map.setPalletToRemoveBoxes(partial);
         map.setQuantityToRemove(partialQuantity);
         map.setPlannedBoxes(selected);
-        map.setRequestedBoxes(goal);
         map.orderSatisfied();
+        try {
+            new LastVisitedPalletStore().updateAndSave(maps);
+        } catch (IOException e) {
+            new Alert(Alert.AlertType.WARNING,
+                    "Mapa aplicado, mas não consegui salvar o último palete: "
+                            + e.getMessage(), ButtonType.OK).showAndWait();
+        }
+
+        rebuildReservedCache();
 
         refreshCard(selectedMapIndex);
         updateTopBar(map);

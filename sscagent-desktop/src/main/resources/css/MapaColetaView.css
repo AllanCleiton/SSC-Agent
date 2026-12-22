@@ -261,15 +261,7 @@
    ESTADO - ERRO (vermelho)
    ========================================================= */
 
-.stock-position.error {
-    -fx-background-color: #3A2628;
-    -fx-border-color: #E05B61;
-}
 
-.stock-position.error:selected {
-    -fx-background-color: #452B2E;
-    -fx-border-color: #E05B61;
-}
 
 /* =========================================================
    MATRIZ DE CÂMARAS/RUAS
@@ -309,6 +301,16 @@
     -fx-border-color: #3D8BFF;
     -fx-border-width: 1.5px;
     -fx-opacity: 0.55;
+}
+
+.stock-position.error {
+    -fx-background-color: #3A2628;
+    -fx-border-color: #E05B61;
+}
+
+.stock-position.error:selected {
+    -fx-background-color: #452B2E;
+    -fx-border-color: #E05B61;
 }
 
 /* Outro produto: visível na matriz, não selecionável. */
