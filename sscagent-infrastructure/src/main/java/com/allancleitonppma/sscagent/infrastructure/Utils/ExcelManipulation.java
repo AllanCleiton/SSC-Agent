@@ -54,7 +54,7 @@ public class ExcelManipulation {
             return null;
         }
 
-        return Long.parseLong(valor.replace(".", ""));
+        return new java.math.BigDecimal(normalizeNumber(valor)).longValueExact();
     }
 
     public static Integer getInteger(Cell cell) {
@@ -65,7 +65,7 @@ public class ExcelManipulation {
             return null;
         }
 
-        return Integer.parseInt(valor.replace(",", ".").split("\\.")[0]);
+        return new java.math.BigDecimal(normalizeNumber(valor)).intValueExact();
     }
 
     public static Double getDouble(Cell cell) {
@@ -102,5 +102,27 @@ public class ExcelManipulation {
         }
 
         return LocalDate.parse(valor, DATE_FORMAT);
+    }
+
+    private static String normalizeNumber(String valor) {
+        String v = valor.trim().replace(" ", "").replace("\u00A0", "");
+        boolean temPonto = v.contains(".");
+        boolean temVirgula = v.contains(",");
+        if (temPonto && temVirgula) {
+            if (v.lastIndexOf(',') > v.lastIndexOf('.')) {
+                v = v.replace(".", "").replace(",", ".");
+            } else {
+                v = v.replace(",", "");
+            }
+        } else if (temVirgula) {
+            v = v.matches("-?\\d{1,3}(,\\d{3})+")
+                    ? v.replace(",", "")
+                    : v.replace(",", ".");
+        } else if (temPonto) {
+            if (v.matches("-?\\d{1,3}(\\.\\d{3})+")) {
+                v = v.replace(".", "");
+            }
+        }
+        return v;
     }
 }

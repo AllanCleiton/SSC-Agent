@@ -232,12 +232,32 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             Throwable error = task.getException();
 
-            error.printStackTrace();
+            if (error != null) {
+                error.printStackTrace();
+            }
 
             lbStatusApply.setText(
                     "Erro ao gerar mapa: "
                             + (error != null ? error.getMessage() : "Erro desconhecido")
             );
+
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Erro ao gerar mapa");
+            alert.setHeaderText("Não foi possível gerar o mapa.");
+            alert.setContentText(error == null ? "Erro desconhecido."
+                    : error.getMessage());
+
+            if (error != null) {
+                java.io.StringWriter sw = new java.io.StringWriter();
+                error.printStackTrace(new java.io.PrintWriter(sw));
+                javafx.scene.control.TextArea area =
+                        new javafx.scene.control.TextArea(sw.toString());
+                area.setEditable(false);
+                area.setWrapText(true);
+                alert.getDialogPane().setExpandableContent(area);
+            }
+
+            alert.showAndWait();
 
             generationInProgress.set(false);
             setGenerationUiBusy(false);

@@ -7,6 +7,7 @@ import com.allancleitonppma.sscagent.infrastructure.config.AddressProfileLoader;
 import com.allancleitonppma.sscagent.infrastructure.dto.AddressPattern;
 import com.allancleitonppma.sscagent.infrastructure.dto.IdIntegration;
 import com.allancleitonppma.sscagent.infrastructure.dto.PalletDto;
+import com.allancleitonppma.sscagent.infrastructure.exceptions.SpreadsheetReadException;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -98,40 +99,44 @@ public class ExcelLoaderPallet implements PalletReader {
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
 
                 Row row = sheet.getRow(i);
+                try{
+                    if (row == null) {
+                        continue;
+                    }
 
-                if (row == null) {
-                    continue;
+                    /*
+                     * Segunda coluna = Etiq Produto.
+                     *
+                     * Se estiver vazia, a linha inteira é ignorada.
+                     */
+                    String etiquetaPallet = getString(row.getCell(0));
+                    String codepalle = getString(row.getCell(2));
+
+                    if (etiquetaPallet.isBlank()) {
+                        continue;
+                    }
+
+                    //if( codepalle.replace(".", "").replace(",00", "").equals(code)) {
+                    if( code == null || codepalle.replace(".", "").replace(",00", "").equals(code)) {
+                        PalletDto palletDto = new PalletDto(
+                                getString(row.getCell(0)),
+                                getString(row.getCell(1)),
+                                getString(row.getCell(2)),
+                                getDouble(row.getCell(3)),
+                                getInteger(row.getCell(4)),
+                                getString(row.getCell(5)),
+                                getString(row.getCell(6)),
+                                getInteger(row.getCell(7)),
+                                getInteger(row.getCell(8))
+
+                        );
+                        pallets.add(palletDto);
+                    }
+                } catch (RuntimeException e) {
+                    throw new SpreadsheetReadException(
+                            "Erro ao ler " + arquivo.getFileName()
+                                    + ", linha " + (i + 1) + ": " + e.getMessage(), e);
                 }
-
-                /*
-                 * Segunda coluna = Etiq Produto.
-                 *
-                 * Se estiver vazia, a linha inteira é ignorada.
-                 */
-                String etiquetaPallet = getString(row.getCell(0));
-                String codepalle = getString(row.getCell(2));
-
-                if (etiquetaPallet.isBlank()) {
-                    continue;
-                }
-
-                //if( codepalle.replace(".", "").replace(",00", "").equals(code)) {
-                if( code == null || codepalle.replace(".", "").replace(",00", "").equals(code)) {
-                    PalletDto palletDto = new PalletDto(
-                            getString(row.getCell(0)),
-                            getString(row.getCell(1)),
-                            getString(row.getCell(2)),
-                            getDouble(row.getCell(3)),
-                            getInteger(row.getCell(4)),
-                            getString(row.getCell(5)),
-                            getString(row.getCell(6)),
-                            getInteger(row.getCell(7)),
-                            getInteger(row.getCell(8))
-
-                    );
-                    pallets.add(palletDto);
-                }
-
 
 
             }
