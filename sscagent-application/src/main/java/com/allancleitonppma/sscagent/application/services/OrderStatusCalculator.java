@@ -105,17 +105,8 @@ public class OrderStatusCalculator {
                     ? config.wholesaleMinValidityDays((int) productionDays)
                     : config.retailMinValidityDays((int) productionDays);
 
-            List<StockBox> collectable = boxes.stream()
-                    .filter(this::hasValidAddress)
-                    .filter(box -> box.getDaysToExpiry() != null
-                            && box.getDaysToExpiry() >= minimumDays)
-                    .toList();
-
-            int stock;
-            if (key.condition() == null) {
-                stock = collectable.size();
-            } else {
-                Expression expression;
+            Expression expression = null;
+            if (key.condition() != null) {
                 try {
                     expression = expressionOf(groupRows.get(0));
                 } catch (RuntimeException e) {
@@ -124,10 +115,8 @@ public class OrderStatusCalculator {
                     }
                     continue;
                 }
-                stock = (int) collectable.stream()
-                        .filter(box -> conditionStrategy.matches(expression, box))
-                        .count();
             }
+            int stock = countStock(boxes, minimumDays, expression);
 
             int requested = groupRows.stream()
                     .mapToInt(row -> requestedByRow.getOrDefault(row.id(), 0))
@@ -196,6 +185,17 @@ public class OrderStatusCalculator {
         return condition.trim()
                 .replaceAll("\\s+", " ")
                 .toUpperCase(Locale.ROOT);
+    }
+
+    private int countStock(List<StockBox> boxes, long minimumDays,
+                           Expression expression) {
+        return (int) boxes.stream()
+                .filter(this::hasValidAddress)
+                .filter(box -> expression != null
+                        ? conditionStrategy.matchesExact(expression, box)
+                        : box.getDaysToExpiry() != null
+                        && box.getDaysToExpiry() >= minimumDays)
+                .count();
     }
 
     private record GroupKey(Long product, String condition) {}
