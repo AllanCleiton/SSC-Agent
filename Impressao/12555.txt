@@ -1,0 +1,41 @@
+Separação da Empilhadeira.
+1052       1cx     Cam 1  Rua 2 = 4B->1cx
+1053       1cx     Cam 1  Rua 2 = 3A->1cx
+1055       1cx     Cam 1  Rua 2 = 6B->1cx
+1057       1cx     Cam 1  Rua 2 = 2A->1cx
+1059       2cx     Cam 1  Rua 2 = 2B->2cx
+3004       2cx     Cam 2  Rua 16 = 2A->2cx
+11112      10cx    Cam 3  Rua 5 = 5B->10cx
+11075      11cx    Cam 3  Rua 8 = 4B->11cx
+
+Separação do chão.
+2002       6cx     Cam 1  Rua 1 = 1B->6cx
+1054       1cx     Cam 1  Rua 2 = 1A->1cx
+1058       6cx     Cam 1  Rua 2 = 1B->6cx
+1060       1cx     Cam 1  Rua 2 = 1C->1cx
+2003       27cx    Cam 1  Rua 11 = 1B
+                   Cam 1  Rua 12 = 1B->9cx
+1067       11cx    Cam 2  Rua 5 = 1A->11cx
+1004       5cx     Cam 2  Rua 7 = 1C->5cx
+1001       1cx     Cam 2  Rua 8 = 1C->1cx
+5030       2cx     Cam 2  Rua 12 = 1C->2cx
+5032       5cx     Cam 2  Rua 12 = 1A
+3013       2cx     Cam 2  Rua 13 = 1A->2cx
+1040       1cx     Cam 2  Rua 14 = 1A->1cx
+3004       5cx     Cam 2  Rua 16 = 1B
+1009       21cx    Cam 2  Rua 17 = 1A->21cx
+11074      10cx    Cam 3  Rua 10 = 1B 1C->5cx
+11068      5cx     Cam 3  Rua 12 = 1B->5cx
+11076      1cx     Cam 3  Rua 15 = 1C->1cx
+11116      2cx     Cam 3  Rua 17 = 1C->2cx
+4023       1cx     Cam 5  Rua 5 = 1A->1cx
+
+*PEDIDO ESPECIAL
+SEQUENCIA: 9
+CLIENTE: 21254
+CONDIÇÃO: DIAS = 24
+---------------------------------------------------------------------
+4023       5cx     Cam 5  Rua 4 = 4B->5cx  val. 16/01/2027
+
+Produtos não encontrados / pendências.
+2501  faltam 7cx

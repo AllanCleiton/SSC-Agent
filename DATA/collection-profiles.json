@@ -14,20 +14,4 @@
   "wholesaleMinPercent" : 10.0,
   "wholesaleMinValidityDenominator" : 6,
   "wholesaleMinValidityNumerator" : 3
-}, {
-  "activationMode" : "ALWAYS",
-  "description" : "Produto crítico - FIFO",
-  "id" : "PERFIL-0001",
-  "maxMovement" : 10,
-  "product" : "5016",
-  "retailMinValidityDenominator" : 3,
-  "retailMinValidityNumerator" : 1,
-  "searchByIndividualBoxes" : true,
-  "searchByPallet" : false,
-  "streetChangePercent" : 16,
-  "triggers" : [ ],
-  "wholesaleMinBoxes" : 5,
-  "wholesaleMinPercent" : 10.0,
-  "wholesaleMinValidityDenominator" : 6,
-  "wholesaleMinValidityNumerator" : 3
 } ]

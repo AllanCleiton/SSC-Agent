@@ -54,7 +54,7 @@ public class ExcelManipulation {
             return null;
         }
 
-        return new java.math.BigDecimal(normalizeNumber(valor)).longValueExact();
+        return new BigDecimal(normalizeNumber(valor)).longValueExact();
     }
 
     public static Integer getInteger(Cell cell) {
@@ -65,7 +65,7 @@ public class ExcelManipulation {
             return null;
         }
 
-        return new java.math.BigDecimal(normalizeNumber(valor)).intValueExact();
+        return new BigDecimal(normalizeNumber(valor)).intValueExact();
     }
 
     public static Double getDouble(Cell cell) {
@@ -76,9 +76,7 @@ public class ExcelManipulation {
             return null;
         }
 
-        valor = valor.trim()
-                .replace(".", "")
-                .replace(",", ".");
+        valor = normalizeDecimal(valor);
 
         return Double.valueOf(valor);
     }
@@ -124,5 +122,16 @@ public class ExcelManipulation {
             }
         }
         return v;
+    }
+
+
+    private static String normalizeDecimal(String valor) {
+        String v = valor.trim().replace(" ", "");
+        if (v.contains(".") && v.contains(",")) {
+            return v.lastIndexOf(',') > v.lastIndexOf('.')
+                    ? v.replace(".", "").replace(",", ".")
+                    : v.replace(",", "");
+        }
+        return v.replace(",", ".");
     }
 }

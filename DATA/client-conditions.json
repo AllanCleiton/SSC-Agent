@@ -1,21 +1,351 @@
-[
-  {
-    "customerId": 30895,
-    "socialReason": "EXEMPLO - Razão Social do Cliente 1",
-    "conditionAll": false,
-    "shippingConditionAll": 60,
-    "shippingConditions": {
-      "EXEMPLO - Frangos": 70
-    }
+[ {
+  "conditionAll" : false,
+  "customerId" : 15826,
+  "shippingConditionAll" : 80,
+  "shippingConditions" : {
+    "AVES RESFRIADOS IN NATURA - VIDA ÚTIL" : 70
   },
-
-  {
-    "customerId": 30880,
-    "socialReason": "EXEMPLO - Razão Social do Cliente 2",
-    "conditionAll": false,
-    "shippingConditionAll": 60,
-    "shippingConditions": {
-      "EXEMPLO - bacon": 80
-    }
-  }
-]
+  "socialReason" : "Supermercados Peixotos e Filho"
+}, {
+  "conditionAll" : false,
+  "customerId" : 15838,
+  "shippingConditionAll" : 80,
+  "shippingConditions" : {
+    "AVES RESFRIADOS IN NATURA - VIDA ÚTIL" : 70
+  },
+  "socialReason" : "Supermercados Peixotos e Filho"
+}, {
+  "conditionAll" : true,
+  "customerId" : 16865,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "LATICINIOS ITA INDUSTRIA E COMERCIO DE ALIMENTOS LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 18137,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 19349,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 20205,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "LATICINIOS ITA INDUSTRIA E COMERCIO DE ALIMENTOS LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 20854,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "FRIGOLEMOS DISTRIBUIDORA DE FRIOS LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 21349,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "MAIS COMERCIAL DE ALIMENTOS LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 21393,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "IMPERIAL IMPORTACAO E EXPORTACAO LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 21771,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "CONGEBRAS ALIMENTOS S.A."
+}, {
+  "conditionAll" : true,
+  "customerId" : 21854,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "IMPERIAL IMPORTACAO E EXPORTACAO LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 22754,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 23751,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "OESA COMERCIO E REPRESENTACOES S/A"
+}, {
+  "conditionAll" : true,
+  "customerId" : 23752,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "OESA COMERCIO E REPRESENTACOES S/A"
+}, {
+  "conditionAll" : true,
+  "customerId" : 24646,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "OESA COMERCIO E REPRESENTACOES S/A"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26224,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26225,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26226,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26227,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26228,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26230,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26231,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26233,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26236,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26237,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26238,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26239,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26240,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26241,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26242,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26243,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 26244,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : false,
+  "customerId" : 27719,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : {
+    "BACON CONGELADO" : 63,
+    "CONGELADOS TEMPERADOS" : 63,
+    "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120" : 63,
+    "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS" : 72,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS" : 63,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS" : 63
+  },
+  "socialReason" : "FARID VAREJO LTDA"
+}, {
+  "conditionAll" : false,
+  "customerId" : 27720,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : {
+    "BACON CONGELADO" : 63,
+    "CONGELADOS TEMPERADOS" : 63,
+    "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120" : 63,
+    "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS" : 72,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS" : 63,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS" : 63
+  },
+  "socialReason" : "FARID VAREJO LTDA"
+}, {
+  "conditionAll" : false,
+  "customerId" : 27721,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : {
+    "BACON CONGELADO" : 63,
+    "CONGELADOS TEMPERADOS" : 63,
+    "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120" : 63,
+    "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS" : 72,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS" : 63,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS" : 63
+  },
+  "socialReason" : "FARID VAREJO LTDA"
+}, {
+  "conditionAll" : false,
+  "customerId" : 27723,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : {
+    "BACON CONGELADO" : 63,
+    "CONGELADOS TEMPERADOS" : 63,
+    "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120" : 63,
+    "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS" : 72,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS" : 63,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS" : 63
+  },
+  "socialReason" : "FARID VAREJO LTDA"
+}, {
+  "conditionAll" : false,
+  "customerId" : 27725,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : {
+    "BACON CONGELADO" : 63,
+    "CONGELADOS TEMPERADOS" : 63,
+    "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120" : 63,
+    "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS" : 72,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS" : 63,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS" : 63
+  },
+  "socialReason" : "FARID VAREJO LTDA"
+}, {
+  "conditionAll" : false,
+  "customerId" : 27726,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : {
+    "BACON CONGELADO" : 63,
+    "CONGELADOS TEMPERADOS" : 63,
+    "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120" : 63,
+    "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS" : 72,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS" : 63,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS" : 63
+  },
+  "socialReason" : "FARID VAREJO LTDA"
+}, {
+  "conditionAll" : false,
+  "customerId" : 27727,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : {
+    "BACON CONGELADO" : 63,
+    "CONGELADOS TEMPERADOS" : 63,
+    "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120" : 63,
+    "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS" : 72,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS" : 63,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS" : 63
+  },
+  "socialReason" : "FARID VAREJO LTDA"
+}, {
+  "conditionAll" : false,
+  "customerId" : 27728,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : {
+    "BACON CONGELADO" : 63,
+    "CONGELADOS TEMPERADOS" : 63,
+    "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120" : 63,
+    "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS" : 72,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS" : 63,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS" : 63
+  },
+  "socialReason" : "FARID VAREJO LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 29572,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "LATICINIOS ITA INDUSTRIA E COMERCIO DE ALIMENTOS LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 29874,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : true,
+  "customerId" : 30863,
+  "shippingConditionAll" : 70,
+  "shippingConditions" : { },
+  "socialReason" : "OESA COMERCIO E REPRESENTACOES S/A"
+}, {
+  "conditionAll" : true,
+  "customerId" : 31229,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : { },
+  "socialReason" : "BENJAMIM LOPES CANCADO & CIA LTDA"
+}, {
+  "conditionAll" : false,
+  "customerId" : 31291,
+  "shippingConditionAll" : 63,
+  "shippingConditions" : {
+    "BACON CONGELADO" : 63,
+    "CONGELADOS TEMPERADOS" : 63,
+    "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120" : 63,
+    "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS" : 72,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS" : 63,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS" : 63
+  },
+  "socialReason" : "FARID VAREJO LTDA"
+}, {
+  "conditionAll" : false,
+  "customerId" : 31510,
+  "shippingConditionAll" : 72,
+  "shippingConditions" : {
+    "BACON CONGELADO" : 63,
+    "CONGELADOS TEMPERADOS" : 63,
+    "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120" : 63,
+    "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS" : 72,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS" : 63,
+    "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS" : 63
+  },
+  "socialReason" : "Armazem Brasil LTDA"
+} ]

@@ -1,0 +1,62 @@
+EMPACOTAR O SSCAGENT — PASSO A PASSO (consulta)
+Testado e funcionando em 22/12/2026: gerou dist\SSCAgent\SSCAgent.exe
+rodando sem IntelliJ e sem Java instalado no PC.
+
+POR QUE NÃO USA jlink
+O PDFBox 3.0.6 não tem module-info (é "automatic module") e o jlink
+recusa módulo automático. A rota que funciona é o jpackage clássico:
+jars no classpath + Java embutido. Não mexer nos module-info do projeto.
+
+*ABRIR O POWERSHELL NA RAIZ DO PROJETO
+Exemplo da raiz no PC do Allan: CD C:\Users\allan\Documents\MyWorkspace\SSCAgent\SSCAGENT
+
+1) APONTAR O JAVA (só precisa uma vez por janela do PowerShell)
+    $env:JAVA_HOME = "C:\Program Files\Java\jdk-25"
+
+2) COMPILAR TUDO (na raiz)
+    .\mvnw.cmd clean install -DskipTests
+
+Tem que terminar em BUILD SUCCESS. Gera um jar por módulo, cada um
+no target dele — ainda não é o pacote final.
+
+3) JUNTAR AS DEPENDÊNCIAS (entrar no desktop)
+    cd sscagent-desktop
+    ..\mvnw.cmd org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory=target\lib -DincludeScope=runtime
+
+Copia para sscagent-desktop\target\lib os jars dos outros módulos
+(domain, application, infrastructure) e das bibliotecas
+(PDFBox, POI, Jackson, JavaFX Windows).
+
+4) PÔR O JAR DO DESKTOP JUNTO (ainda em sscagent-desktop)
+    Copy-Item target\sscagent-desktop-1.0-SNAPSHOT.jar target\lib\
+
+5) GERAR O .EXE (voltar para a raiz antes)
+    cd ..
+    & "$env:JAVA_HOME\bin\jpackage.exe" --type app-image --name SSCAgent --app-version 1.0.0 --input sscagent-desktop\target\lib --main-jar sscagent-desktop-1.0-SNAPSHOT.jar --main-class com.allancleitonppma.sscagent.desktop.application.Launcher --java-options '--module-path $APPDIR --add-modules javafx.controls,javafx.fxml' --add-modules java.se,jdk.unsupported --dest dist
+
+Resultado: dist\SSCAgent\SSCAgent.exe, com Java embutido.
+
+REPETIR O EMPACOTAMENTO
+Se a pasta dist já existir de uma tentativa anterior, o jpackage
+reclama. Apagar ou renomear a dist e rodar o passo 5 de novo.
+Para uma versão nova do programa, repetir do passo 2 em diante
+(o passo 1 só se abrir um PowerShell novo).
+
+DATA E IMPRESSAO
+Copiar a pasta Data para dentro de dist\SSCAgent\, ao lado do .exe.
+Abrindo o .exe de dentro da pasta, ele acha Data\ e cria Impressao\
+ali. Para levar ao PC do serviço, copiar a pasta dist\SSCAgent
+inteira (exe + app + runtime + Data). Atalho na área de trabalho
+precisa dessa pasta como pasta de trabalho ("Iniciar em" nas
+propriedades do atalho), senão não acha as planilhas.
+
+SE DER ERRO
+- "JAVA_HOME not found": faltou o passo 1 nessa janela.
+- "mvnw.cmd não é reconhecido": no PowerShell é .\mvnw.cmd, com .\ .
+- "JavaFX runtime components are missing": conferir as aspas
+  simples em volta do --java-options no passo 5.
+- Classe não encontrada (POI/PDFBox/Jackson): conferir se
+  sscagent-desktop\target\lib tem os jars; rodar o passo 3 de novo.
+- Não acha planilha/configuração: Data fora do lugar — tem que
+  estar ao lado do .exe, e abrir de dentro da pasta (ou atalho
+  com "Iniciar em" apontando para ela).

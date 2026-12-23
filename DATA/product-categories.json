@@ -1,16 +1,29 @@
-[
-  {
-    "categoryName": "EXEMPLO - Frangos",
-    "productsContents": [
-      "11046"
-    ],
-    "shelfLife": 365
-  },
-  {
-    "categoryName": "EXEMPLO - bacon",
-    "productsContents": [
-      "5020"
-    ],
-    "shelfLife": 90
-  }
-]
+[ {
+  "categoryName" : "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 90 DIAS",
+  "productsContents" : [ "200131", "200022", "200023", "200026", "200154", "200101", "200136", "200134", "200150", "200155" ],
+  "shelfLife" : 90
+}, {
+  "categoryName" : "PRODUTOS IN NATURA - VIDA ÚTIL 365 DIAS",
+  "productsContents" : [ "11005", "11008", "11016", "11023", "11024", "11042", "11043", "11046", "11065", "11066", "11073", "11074", "11075", "11076", "11084", "11088", "11092", "11096", "11097", "11100", "11103", "11112", "11113", "11116", "11126", "11149", "11308", "11309", "11310", "11311", "150117", "200004", "200006", "200007", "200008", "200009", "200010", "200012", "200014", "200016", "200066", "200068", "200088", "200186", "200113", "200096", "200086", "200143", "200146", "200149", "200173", "200184", "200185", "200187", "200188", "200189", "200195", "200196", "200197", "200250", "11011", "11013", "11068" ],
+  "shelfLife" : 365
+}, {
+  "categoryName" : "PRODUTOS INDUSTRIALIZADOS - VIDA ÚTIL 120 DIAS",
+  "productsContents" : [ "200165", "200205", "200061", "200064", "200158", "200159", "200164" ],
+  "shelfLife" : 120
+}, {
+  "categoryName" : "LINGUIÇAS PREMIUM CONGELADAS - VIDA ÚTIL 120",
+  "productsContents" : [ "200205", "200211", "200212", "200206", "200301" ],
+  "shelfLife" : 120
+}, {
+  "categoryName" : "AVES RESFRIADOS IN NATURA - VIDA ÚTIL",
+  "productsContents" : [ "11409", "11410", "11208", "11209", "11210", "11089", "11091", "11090", "11071", "11072", "11158", "11159", "11117", "11161", "11162", "11207" ],
+  "shelfLife" : 18
+}, {
+  "categoryName" : "BACON CONGELADO",
+  "productsContents" : [ "200166", "200268" ],
+  "shelfLife" : 180
+}, {
+  "categoryName" : "CONGELADOS TEMPERADOS",
+  "productsContents" : [ "200039", "200046", "200047", "200048", "200161", "200050" ],
+  "shelfLife" : 365
+} ]

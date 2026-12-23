@@ -518,8 +518,27 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             }
         });
 
+        tableColumNeed.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null || item.isBlank()) {
+                    setText(null);
+                    return;
+                }
+                try {
+                    double need = Double.parseDouble(item.trim().replace(",", "."));
+                    setText(String.format(Locale.forLanguageTag("pt-BR"), "%,.3f", need));
+                } catch (NumberFormatException e) {
+                    setText(item);
+                }
+
+            }
+        });
+
         initializeConditionEditor();
         initializeInstructionEditor();
+
     }
 
     public void subscribeDataChangeListener(DataChangeListener lister){
