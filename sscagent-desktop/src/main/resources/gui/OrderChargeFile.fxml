@@ -36,11 +36,11 @@
 
             <TableColumn fx:id="tableColumnCondition" maxWidth="900.0" minWidth="-1.0" prefWidth="155.0" text="CONDIÇÃO" />
 
-            <TableColumn fx:id="tableColumnInstruction" maxWidth="1000.0" minWidth="-1.0" prefWidth="300.0" text="INSTRUÇÃO" />
+            <TableColumn fx:id="tableColumnInstruction" maxWidth="1000.0" minWidth="-1.0" prefWidth="180.0" text="INSTRUÇÃO" />
 
             <TableColumn fx:id="colSequence" prefWidth="110.0" text="SEQUÊNCIA(S)" />
 
-            <TableColumn maxWidth="900.0" minWidth="-1.0" prefWidth="200.0" text="STATUS" />
+            <TableColumn maxWidth="900.0" minWidth="-1.0" prefWidth="200.0" text="STATUS" fx:id="colStatus" />
 
 
 

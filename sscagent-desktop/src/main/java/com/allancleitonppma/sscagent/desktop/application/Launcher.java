@@ -26,8 +26,8 @@ public class Launcher extends Application{
             primaryStage.setScene(mainScene);
             primaryStage.setTitle("SSG-Agent");
 
-            primaryStage.setMinWidth(1200);
-            primaryStage.setMinHeight(700);
+            primaryStage.setMinWidth(1400);
+            primaryStage.setMinHeight(900);
 
 
 

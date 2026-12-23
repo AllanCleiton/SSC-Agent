@@ -533,4 +533,12 @@ public class ConditionStrategy implements PickingStrategy {
         return false;
     }
 
+    public boolean matches(Expression expression, StockBox stockBox) {
+        if (expression == null || stockBox == null) {
+            return false;
+        }
+        return hasAscendingEqual(expression)
+                ? evaluateAscending(expression, stockBox)
+                : evaluate(expression, stockBox);
+    }
 }

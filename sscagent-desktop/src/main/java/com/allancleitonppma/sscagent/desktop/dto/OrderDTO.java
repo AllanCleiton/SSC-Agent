@@ -18,6 +18,9 @@ public class OrderDTO {
     String order;
     String instruction;
 
+    String status;
+
+
 
     public OrderDTO(UUID id, String sequence, String product, String need, String condition, String order, String instruction) {
         this.id = id;
@@ -94,5 +97,13 @@ public class OrderDTO {
 
     public void setInstruction(String instruction) {
         this.instruction = instruction;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 }

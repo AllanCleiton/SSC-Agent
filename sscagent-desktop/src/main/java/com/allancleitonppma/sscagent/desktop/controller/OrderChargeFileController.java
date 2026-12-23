@@ -2,6 +2,7 @@ package com.allancleitonppma.sscagent.desktop.controller;
 
 import com.allancleitonppma.sscagent.application.services.CollectionMapFormatter;
 import com.allancleitonppma.sscagent.application.services.InterpretationEngine;
+import com.allancleitonppma.sscagent.application.services.OrderStatusCalculator;
 import com.allancleitonppma.sscagent.application.usecase.*;
 import com.allancleitonppma.sscagent.desktop.alerts.DefaultAlert;
 import com.allancleitonppma.sscagent.desktop.dto.OrderDTO;
@@ -10,6 +11,7 @@ import com.allancleitonppma.sscagent.domain.model.entities.clientEntities.Client
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderPreview;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 
+import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderStockBox;
 import com.allancleitonppma.sscagent.infrastructure.adapters.json.JsonSalesLoadReader;
@@ -29,6 +31,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 import javafx.concurrent.Task;
@@ -71,6 +74,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     @FXML
     private TableColumn<OrderDTO, String> colSequence;
     @FXML
+    private TableColumn<OrderDTO, String> colStatus;
+    @FXML
     private TableView<OrderDTO> tableViewOrderCharge = new TableView<>();
 
     private List<DataChangeListener> listers = new ArrayList<>();
@@ -82,6 +87,11 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     private Set<Long> customerIdsComRegra = new HashSet<>();
 
     private Consumer<List<PickingMap>> onMapsGenerated;
+
+
+    private final AtomicLong statusGeneration = new java.util.concurrent.atomic.AtomicLong();
+
+    private volatile List<StockBox> statusStockCache;
 
     private final AtomicBoolean generationInProgress = new AtomicBoolean(false);
 
@@ -333,6 +343,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             e.printStackTrace();
             throw new RuntimeException(e);
         }
+
+        refreshOrderStatus(false);
     }
 
 
@@ -417,6 +429,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             e.printStackTrace();
             throw new RuntimeException(e);
         }
+
+        refreshOrderStatus(true);
     }
 
     private void notifyDataChangerListeners() {
@@ -485,6 +499,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         tableColumnCondition.setCellValueFactory(new PropertyValueFactory<>("condition"));
         tableColumnInstruction.setCellValueFactory(new PropertyValueFactory<>("instruction"));
         colSequence.setCellValueFactory(new PropertyValueFactory<>("sequence"));
+        colStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
 
         tableViewOrderCharge.setOnMouseClicked(event -> {
             if (event.getClickCount() == 2) {
@@ -494,6 +509,14 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             listenerSelectTableView();
         });
 
+        colStatus.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty ? null : item);
+                setStyle("-fx-font-family: 'Consolas';");
+            }
+        });
 
         initializeConditionEditor();
         initializeInstructionEditor();
@@ -529,6 +552,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         )).toList());
 
         tableViewOrderCharge.setItems(orderDTOS);
+        refreshOrderStatus(false);
     }
 
     @Override
@@ -554,23 +578,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                 orderPreview.updateNeed(value);
             }
         });
-        ObservableList<OrderDTO> orderDTOS =
-                FXCollections.observableArrayList(
-                        orders.stream()
-                                .map(orderPreview1 -> new OrderDTO(
-                                        orderPreview1.getId(),
-                                        sequencesOf(orderPreview1),
-                                        orderPreview1.getEtiquetteCode(),
-                                        String.valueOf(orderPreview1.getNeed()),
-                                        orderPreview1.getCondition(),
-                                        orderPreview1.getOrder(),
-                                        orderPreview1.getInstruction()
-                                ))
-                                .toList()
-                );
 
-        tableViewOrderCharge.setItems(orderDTOS);
-
+        upDateTableVew();
 
     }
 
@@ -583,22 +592,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                     Objects.equals(x.getId(), orderSelect.getId())
             );
 
-            ObservableList<OrderDTO> orderDTOS =
-                    FXCollections.observableArrayList(
-                            orders.stream()
-                                    .map(orderPreview1 -> new OrderDTO(
-                                            orderPreview1.getId(),
-                                            sequencesOf(orderPreview1),
-                                            orderPreview1.getEtiquetteCode(),
-                                            String.valueOf(orderPreview1.getNeed()),
-                                            orderPreview1.getCondition(),
-                                            orderPreview1.getOrder(),
-                                            orderPreview1.getInstruction()
-                                    ))
-                                    .toList()
-                    );
+            upDateTableVew();
 
-            tableViewOrderCharge.setItems(orderDTOS);
             subscribeDataChangeListener(this);
         }
 
@@ -738,6 +733,68 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             return cell;
         });
+    }
+
+    private void refreshOrderStatus(boolean reloadStock) {
+        long generation = statusGeneration.incrementAndGet();
+
+        List<OrderStatusCalculator.Row> rows = orders.stream()
+                .map(preview -> new OrderStatusCalculator.Row(
+                        preview.getId(),
+                        preview.getProduct(),
+                        preview.getNeed(),
+                        preview.getCondition()))
+                .toList();
+
+        for (OrderDTO dto : tableViewOrderCharge.getItems()) {
+            dto.setStatus("calculando...");
+        }
+        tableViewOrderCharge.refresh();
+
+        Task<Map<UUID, String>> task = new Task<>() {
+            @Override
+            protected Map<UUID, String> call() throws Exception {
+                List<StockBox> boxes = statusStockCache;
+                if (reloadStock || boxes == null) {
+                    boxes = new ExcelLoaderStockBox(
+                            Path.of("Data", "StockBox.xls")).loadAllBoxes();
+                    statusStockCache = boxes;
+                }
+                return new OrderStatusCalculator(new InterpretationEngine())
+                        .calculate(rows, boxes,
+                                PickingConfigLoader.loadDefault());
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            if (generation != statusGeneration.get()) {
+                return;
+            }
+            Map<UUID, String> statusById = task.getValue();
+            for (OrderDTO dto : tableViewOrderCharge.getItems()) {
+                dto.setStatus(statusById.getOrDefault(
+                        dto.getId(), "status indisponível"));
+            }
+            tableViewOrderCharge.refresh();
+        });
+
+        task.setOnFailed(event -> {
+            if (generation != statusGeneration.get()) {
+                return;
+            }
+            Throwable error = task.getException();
+            for (OrderDTO dto : tableViewOrderCharge.getItems()) {
+                dto.setStatus("status indisponível");
+            }
+            tableViewOrderCharge.refresh();
+            lbStatusApply.setText("Erro ao calcular status: "
+                    + (error == null ? "erro desconhecido"
+                    : error.getMessage()));
+        });
+
+        Thread thread = new Thread(task, "sscagent-order-status");
+        thread.setDaemon(true);
+        thread.start();
     }
 
 

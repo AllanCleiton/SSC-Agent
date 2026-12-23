@@ -120,7 +120,7 @@ public class ExcelLoaderStockBox implements StockBoxReader {
                         continue;
                     }
 
-                    if (idProduct.equals(productCode)) {
+                    if(productCode == null || idProduct.equals(productCode)) {
                         BoxStockDTO dtoBox = new BoxStockDTO(
                                 getString(row.getCell(0)),
                                 getString(row.getCell(1)),
@@ -243,6 +243,10 @@ public class ExcelLoaderStockBox implements StockBoxReader {
                 .stream()
                 .map(this::mapBoxStock)
                 .toList();
+    }
+
+    public List<StockBox> loadAllBoxes() throws IOException {
+        return StockBoxLoadAll(null);
     }
 
     @Override

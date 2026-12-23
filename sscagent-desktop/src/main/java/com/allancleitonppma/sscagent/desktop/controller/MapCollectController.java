@@ -792,18 +792,34 @@ public class MapCollectController implements Initializable {
         task.setOnSucceeded(event -> {
             lbPrintStatus.textProperty().unbind();
             List<String> failures = task.getValue();
-            StringBuilder report = new StringBuilder(txtResult);
-            report.append("\nBaixa: ").append(lbPrintStatus.getText());
+
+            StringBuilder report = new StringBuilder();
+            report.append(txtResult).append("\n\n");
+            report.append("Baixa: ").append(lbPrintStatus.getText());
             if (!failures.isEmpty()) {
-                report.append("\n\nFalhas:");
+                report.append("\n\nFalhas (").append(failures.size()).append("):");
                 for (String failure : failures) {
-                    report.append("\n- ").append(failure);
+                    report.append("\n\n  • ").append(failure);
                 }
             }
-            new Alert(failures.isEmpty()
+
+            Alert alert = new Alert(failures.isEmpty()
                     ? Alert.AlertType.INFORMATION
-                    : Alert.AlertType.WARNING,
-                    report.toString(), ButtonType.OK).showAndWait();
+                    : Alert.AlertType.WARNING);
+            alert.setTitle("Impressão e baixa");
+            alert.setHeaderText(failures.isEmpty()
+                    ? "Tudo atualizado."
+                    : "Atualizado com falhas.");
+
+            javafx.scene.control.TextArea area =
+                    new javafx.scene.control.TextArea(report.toString());
+            area.setEditable(false);
+            area.setWrapText(true);
+            area.setPrefWidth(560);
+            area.setPrefHeight(320);
+            area.setStyle("-fx-font-family: 'Consolas'; -fx-font-size: 13px;");
+            alert.getDialogPane().setContent(area);
+            alert.showAndWait();
         });
 
         task.setOnFailed(event -> {
