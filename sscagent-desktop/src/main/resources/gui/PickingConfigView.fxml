@@ -241,7 +241,7 @@
                        text="Pronto."
                        wrapText="true"
                        HBox.hgrow="ALWAYS"/>
-
+                <Region HBox.hgrow="ALWAYS"/>
                 <Button text="Recarregar"
                         onAction="#onReload"/>
 

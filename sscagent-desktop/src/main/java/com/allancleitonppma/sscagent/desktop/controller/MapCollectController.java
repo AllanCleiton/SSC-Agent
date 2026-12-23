@@ -14,12 +14,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
-import javafx.scene.control.ToggleButton;
+import javafx.scene.control.*;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
@@ -27,7 +22,7 @@ import javafx.scene.layout.VBox;
 
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelStockUpdater;
 import javafx.concurrent.Task;
-import javafx.scene.control.TextInputDialog;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -103,8 +98,16 @@ public class MapCollectController implements Initializable {
     @FXML
     private Label lbStritName;
 
-    private final List<MapCollectNodeController> mapCollectNodeControllers =
-            new ArrayList<>();
+    @FXML private TextField txtSearchProduct;
+    @FXML private ScrollPane scrollCards;
+    private int searchIndex = -1;
+
+    @FXML private Label lblSearchCount;
+    private final List<Integer> searchMatches = new ArrayList<>();
+    private int searchPosition = -1;
+
+    private final List<MapCollectNodeController> mapCollectNodeControllers =  new ArrayList<>();
+
     private List<PickingMap> maps = new ArrayList<>();
 
     /**
@@ -1088,5 +1091,68 @@ public class MapCollectController implements Initializable {
                 button.setDisable(false);
             }
         }
+    }
+
+    /**
+     * Busca um cartão pelo código do produto (apontamento ou Sankhya).
+     *
+     * <p>Ao pressionar Enter no campo de busca, rola a lista de cartões
+     * até o próximo mapa do código digitado e já o seleciona, carregando
+     * a matriz dele. Pressionar Enter de novo avança para o próximo
+     * cartão do mesmo código, voltando ao primeiro depois do último.
+     * Código vazio ou sem mapa correspondente não faz nada.</p>
+     */
+    @FXML
+    private void onSearchProductAction() {
+        String code = txtSearchProduct.getText().trim();
+        searchMatches.clear();
+        for (int i = 0; i < maps.size(); i++) {
+            InterpretedOrder order = firstOrder(maps.get(i));
+            if (order != null && (code.equals(order.getEtiquetteCode())
+                    || code.equals(order.getProduct()))) {
+                searchMatches.add(i);
+            }
+        }
+        searchPosition = -1;
+        goToSearchMatch(1);
+    }
+
+    @FXML
+    private void onSearchNextAction() {
+        goToSearchMatch(1);
+    }
+
+    @FXML
+    private void onSearchPreviousAction() {
+        goToSearchMatch(-1);
+    }
+
+    private void goToSearchMatch(int direction) {
+        if (searchMatches.isEmpty()) {
+            lblSearchCount.setText("0/0");
+            return;
+        }
+        searchPosition = Math.floorMod(
+                searchPosition + direction, searchMatches.size());
+        int index = searchMatches.get(searchPosition);
+        lblSearchCount.setText(
+                (searchPosition + 1) + "/" + searchMatches.size());
+
+        liberarTodos();
+        for (int i = 0; i < mapCollectNodeControllers.size(); i++) {
+            if (i != index) {
+                mapCollectNodeControllers.get(i)
+                        .getThisToggle().setSelected(false);
+            }
+        }
+        var card = paneMapCollect.getChildren().get(index);
+        double content = paneMapCollect.getHeight()
+                - scrollCards.getViewportBounds().getHeight();
+        if (content > 0) {
+            scrollCards.setVvalue(
+                    Math.min(1, card.getBoundsInParent().getMinY() / content));
+        }
+        mapCollectNodeControllers.get(index)
+                .getThisToggle().setSelected(true);
     }
 }

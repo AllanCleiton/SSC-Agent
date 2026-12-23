@@ -10,15 +10,11 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox prefHeight="546.0"
-      prefWidth="725.0"
-      stylesheets="@../css/MapaColetaView.css"
-      xmlns="http://javafx.com/javafx/21.0.6"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.allancleitonppma.sscagent.desktop.controller.MapCollectController">
+<VBox prefHeight="546.0" prefWidth="725.0" stylesheets="@../css/MapaColetaView.css" xmlns="http://javafx.com/javafx/21.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.MapCollectController">
 
     <padding>
         <Insets bottom="5" left="8" right="8" top="8" />
@@ -31,13 +27,19 @@
          Diferença = quanto falta ou passa em relação à Quantidade.
          ========================================================= -->
 
-    <HBox alignment="CENTER_LEFT" spacing="10" styleClass="selection-bar" VBox.vgrow="SOMETIMES">
+    <HBox alignment="CENTER_LEFT" spacing="6" styleClass="selection-bar" VBox.vgrow="SOMETIMES">
 
-        <Label fx:id="lbSelectedMap" styleClass="selected-pallet" text="MAPA: ----" minWidth="130" prefWidth="130" maxWidth="130">
+        <Label fx:id="lbSelectedMap" maxWidth="130" minWidth="130" prefWidth="130" styleClass="selected-pallet" text="MAPA: ----">
             <font>
                 <Font size="14.0" />
             </font>
         </Label>
+
+        <TextField fx:id="txtSearchProduct" onAction="#onSearchProductAction" prefWidth="160" promptText="Buscar produto" />
+
+        <Label fx:id="lblSearchCount" text="" />
+        <Button onAction="#onSearchPreviousAction" text="▲" />
+        <Button onAction="#onSearchNextAction" text="▼" />
 
         <Region HBox.hgrow="ALWAYS" />
         <Label styleClass="quantity-label" text="Quantidade:">
@@ -45,7 +47,7 @@
                 <Font size="14.0" />
             </font>
         </Label>
-        <TextField fx:id="txtQtdeRequired" promptText="solicitado" prefWidth="90" maxWidth="90" minWidth="70">
+        <TextField fx:id="txtQtdeRequired" promptText="solicitado">
             <font>
                 <Font size="14.0" />
             </font>
@@ -55,7 +57,7 @@
                 <Font size="14.0" />
             </font>
         </Label>
-        <Label fx:id="lbSelectedQuantity" styleClass="selected-quantity" text="0" minWidth="64" prefWidth="64" maxWidth="64" alignment="CENTER_RIGHT">
+        <Label fx:id="lbSelectedQuantity" alignment="CENTER_RIGHT" maxWidth="35" minWidth="35" prefWidth="35" styleClass="selected-quantity" text="0">
             <font>
                 <Font size="14.0" />
             </font>
@@ -65,16 +67,19 @@
                 <Font size="14.0" />
             </font>
         </Label>
-        <Label fx:id="lbDifference" styleClass="quantity-label" text="0" minWidth="86" prefWidth="86" maxWidth="86" alignment="CENTER_RIGHT">
+        <Label fx:id="lbDifference" alignment="CENTER_RIGHT" maxWidth="30" minWidth="30" prefWidth="30" styleClass="quantity-label" text="0">
             <font>
                 <Font size="14.0" />
             </font>
+         <HBox.margin>
+            <Insets right="5.0" />
+         </HBox.margin>
         </Label>
 
-        <Button fx:id="btnLoadMatrix" styleClass="action-button" text="Carregar" minWidth="96" prefWidth="96" maxWidth="96" onAction="#onLoadMatrixAction" />
-        <Button fx:id="btnApplyMap" styleClass="action-button" text="Aplicar ao mapa" minWidth="140" prefWidth="140" maxWidth="140" onAction="#onApplyMapAction" />
+        <Button fx:id="btnLoadMatrix" maxWidth="96" minWidth="96" onAction="#onLoadMatrixAction" prefWidth="96" styleClass="action-button" text="Carregar" />
+        <Button fx:id="btnApplyMap" maxWidth="140" minWidth="140" onAction="#onApplyMapAction" prefWidth="140" styleClass="action-button" text="Aplicar ao mapa" />
 
-        <Button fx:id="btnPrint" styleClass="action-button" text="Imprimir" onAction="#onPrintAction" />
+        <Button fx:id="btnPrint" onAction="#onPrintAction" styleClass="action-button" text="Imprimir" />
         <Label fx:id="lbPrintStatus" styleClass="quantity-label" text="Updates: 0  Falhas: 0" />
 
         <opaqueInsets>
@@ -93,8 +98,8 @@
 
     <GridPane hgap="8" VBox.vgrow="ALWAYS">
         <columnConstraints>
-            <ColumnConstraints percentWidth="40" minWidth="260" hgrow="ALWAYS" fillWidth="true" />
-            <ColumnConstraints percentWidth="60" minWidth="360" hgrow="ALWAYS" fillWidth="true" />
+            <ColumnConstraints fillWidth="true" hgrow="ALWAYS" minWidth="260" percentWidth="40" />
+            <ColumnConstraints fillWidth="true" hgrow="ALWAYS" minWidth="360" percentWidth="60" />
         </columnConstraints>
 
         <!-- =====================================================
@@ -102,7 +107,7 @@
              MAPAS DE SEPARAÇÃO
              ===================================================== -->
 
-        <VBox minWidth="260" spacing="5" GridPane.columnIndex="0" GridPane.fillWidth="true" GridPane.fillHeight="true">
+        <VBox minWidth="260" spacing="5" GridPane.columnIndex="0" GridPane.fillHeight="true" GridPane.fillWidth="true">
 
             <HBox VBox.vgrow="SOMETIMES">
                 <Label styleClass="section-title" text="Mapas de separação" />
@@ -110,7 +115,7 @@
                 <Label styleClass="map-count" text="1 mapas" />
             </HBox>
 
-            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="map-scroll" VBox.vgrow="ALWAYS">
+            <ScrollPane fx:id="scrollCards" fitToWidth="true" hbarPolicy="NEVER" styleClass="map-scroll" VBox.vgrow="ALWAYS">
                 <VBox fx:id="paneMapCollect" alignment="CENTER" spacing="4" styleClass="separation-block">
                     <!--Itens de mapa de coleta-->
                 </VBox>
@@ -123,7 +128,7 @@
              ESTOQUE / MATRIZ DE CÂMARAS E RUAS
              ===================================================== -->
 
-        <VBox minWidth="360" spacing="5" GridPane.columnIndex="1" GridPane.fillWidth="true" GridPane.fillHeight="true">
+        <VBox minWidth="360" spacing="5" GridPane.columnIndex="1" GridPane.fillHeight="true" GridPane.fillWidth="true">
 
             <HBox alignment="CENTER_LEFT">
                 <Label fx:id="lbChamberName" styleClass="section-title" text="Estoque" />
@@ -131,10 +136,7 @@
                 <Label fx:id="lbStritName" styleClass="street-title" text="" />
             </HBox>
 
-            <ScrollPane fitToWidth="true"
-                        hbarPolicy="NEVER"
-                        VBox.vgrow="ALWAYS"
-                        styleClass="stock-scroll">
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="stock-scroll" VBox.vgrow="ALWAYS">
                 <content>
                     <VBox fx:id="paneAddressMap" alignment="TOP_CENTER" fillWidth="true" style="-fx-background-color: transparent">
                         <padding>
@@ -148,6 +150,9 @@
             </ScrollPane>
 
         </VBox>
+      <rowConstraints>
+         <RowConstraints />
+      </rowConstraints>
 
     </GridPane>
 

@@ -514,7 +514,16 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
                 setText(empty ? null : item);
-                setStyle("-fx-font-family: 'Consolas';");
+                String color = "#E8EDF2";
+                if (!empty && item != null && item.contains("saldo:")) {
+                    try {
+                        int saldo = Integer.parseInt(
+                                item.substring(item.indexOf("saldo:") + 6).trim());
+                        color = saldo < 0 ? "#FF6B6B" : "#7BD88A";
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                setStyle("-fx-font-family: 'Consolas'; -fx-text-fill: " + color + ";");
             }
         });
 

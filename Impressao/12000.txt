@@ -1,3 +1,0 @@
-Separação da Empilhadeira.
-11046      25cx    Cam 3  Rua 14 = 5C->15cx
-                   Cam 3  Rua 14 = 5C->10cx
