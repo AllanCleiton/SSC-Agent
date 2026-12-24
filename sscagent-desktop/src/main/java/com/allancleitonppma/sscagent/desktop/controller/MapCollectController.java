@@ -964,11 +964,16 @@ public class MapCollectController implements Initializable {
         if (code == null) {
             return "";
         }
-        String normalized = code.trim().replace(".", "");
-        if (normalized.endsWith(",00")) {
-            normalized = normalized.substring(0, normalized.length() - 3);
+        String trimmed = code.trim();
+        if (trimmed.matches("[\\d.,]+")) {
+            String digits = trimmed.replaceAll("\\D", "");
+            if ((trimmed.contains(",") || trimmed.contains("."))
+                    && digits.endsWith("00")) {
+                digits = digits.substring(0, digits.length() - 2);
+            }
+            return digits;
         }
-        return normalized.replace(",", ".");
+        return trimmed;
     }
 
     private String pad(int number) {
