@@ -57,7 +57,7 @@
                 <Font size="14.0" />
             </font>
         </Label>
-        <Label fx:id="lbSelectedQuantity" alignment="CENTER_RIGHT" maxWidth="35" minWidth="35" prefWidth="35" styleClass="selected-quantity" text="0">
+        <Label fx:id="lbSelectedQuantity" alignment="CENTER_RIGHT" maxWidth="40" minWidth="40" prefWidth="40" styleClass="selected-quantity" text="0">
             <font>
                 <Font size="14.0" />
             </font>
@@ -67,7 +67,7 @@
                 <Font size="14.0" />
             </font>
         </Label>
-        <Label fx:id="lbDifference" alignment="CENTER_RIGHT" maxWidth="30" minWidth="30" prefWidth="30" styleClass="quantity-label" text="0">
+        <Label fx:id="lbDifference" alignment="CENTER_RIGHT" maxWidth="60" minWidth="60" prefWidth="60" styleClass="quantity-label" text="0">
             <font>
                 <Font size="14.0" />
             </font>

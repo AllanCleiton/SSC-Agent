@@ -12,10 +12,13 @@
 
 <VBox fx:id="allocationProduct" alignment="CENTER" HBox.hgrow="SOMETIMES" xmlns="http://javafx.com/javafx/21.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.AllocationPositionController">
     <children>
-        <Label prefHeight="17.0" prefWidth="352.0" styleClass="stock-header" text="CAMARA 03 RUA 14" VBox.vgrow="ALWAYS">
+        <Label alignment="CENTER" contentDisplay="CENTER" prefHeight="17.0" prefWidth="352.0" styleClass="stock-header" text="CAMARA 03 RUA 14" VBox.vgrow="ALWAYS">
          <font>
             <Font name="System Bold" size="12.0" />
-         </font></Label>
+         </font>
+         <padding>
+            <Insets top="30.0" />
+         </padding></Label>
         <HBox alignment="CENTER" focusTraversable="true" spacing="10.0">
             <children>
                 <ToggleButton prefHeight="54.0" prefWidth="90.0" styleClass="stock-position">
