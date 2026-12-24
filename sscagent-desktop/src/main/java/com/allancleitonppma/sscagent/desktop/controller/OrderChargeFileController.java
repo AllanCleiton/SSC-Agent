@@ -101,16 +101,9 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     }
 
     private void loadIdClients() throws IOException {
-
-        if(clientConditions == null) {
-            clientConditions = ClientConditionLoader.loadDefault();
-
-            clientConditions.forEach(
-                    x -> {
-                        customerIdsComRegra.add(x.getCustomerId());
-                    }
-            );
-        }
+        clientConditions = ClientConditionLoader.loadDefault();
+        customerIdsComRegra.clear();
+        clientConditions.forEach(x -> customerIdsComRegra.add(x.getCustomerId()));
     }
 
     @FXML
@@ -189,7 +182,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                     );
                 }
 
-                lastVisitedPalletStore.save(lastPallets);
+                lastVisitedPalletStore.updateAndSave(generateCollectionMap.getGeneratedMaps());
 
                 System.out.println(
                         new CollectionMapFormatter()
@@ -351,7 +344,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     @FXML
     public void onNewOrderAction(){
         if((!txtNewCode.getText().isEmpty()) && (!txtNewQuantity.getText().isEmpty()) && (!txtNewOrder.getText().isEmpty())) {
-            subscribeDataChangeListener(this);
+            //subscribeDataChangeListener(this);
 
             OrderPreview origin = null;
             if(actualLineSelected >= 0 && actualLineSelected < orders.size()){
@@ -457,6 +450,10 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
         File file = fileChooser.showOpenDialog(txtImportPath.getScene().getWindow());
 
+        if (file == null) {
+            return null;
+        }
+
         String fileName = file.toString();
 
 
@@ -474,10 +471,6 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         if(fileName.substring(lastDot).equals(".json")){
             return new ImportSalesLoadUseCase(new JsonSalesLoadReader());
         }
-
-        /*if(fileName.substring(lastDot).equals(".xlsx") || fileName.substring(lastDot).equals(".xls")){
-            return new ImportSalesLoadUseCase(new ExcelSalesLoadReader());
-        }*/
 
         return null;
     }
@@ -547,7 +540,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
         initializeConditionEditor();
         initializeInstructionEditor();
-
+        subscribeDataChangeListener(this);
     }
 
     public void subscribeDataChangeListener(DataChangeListener lister){
@@ -602,7 +595,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     private void subtractValue(String value, Integer index){
         orders.forEach( orderPreview -> {
 
-            if (orderPreview.getId() == tableViewOrderCharge.getItems().get(index).getId()){
+            if (Objects.equals(orderPreview.getId(),
+                    tableViewOrderCharge.getItems().get(index).getId())){
                 orderPreview.updateNeed(value);
             }
         });
@@ -622,7 +616,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             upDateTableVew();
 
-            subscribeDataChangeListener(this);
+            //subscribeDataChangeListener(this);
         }
 
 
