@@ -14,4 +14,36 @@
   "wholesaleMinPercent" : 10.0,
   "wholesaleMinValidityDenominator" : 6,
   "wholesaleMinValidityNumerator" : 3
+}, {
+  "activationMode" : "TRIGGER_MATCHES",
+  "description" : "FRANGO COM QUANTIDADE DE ATACADO E COM PAC",
+  "id" : "PERFIL - 003",
+  "maxMovement" : 7,
+  "product" : "11046",
+  "retailMinValidityDenominator" : 6,
+  "retailMinValidityNumerator" : 2,
+  "searchByIndividualBoxes" : false,
+  "searchByPallet" : true,
+  "streetChangePercent" : 20,
+  "triggers" : [ {
+    "type" : "PAC",
+    "operator" : "EQUAL",
+    "value" : 8
+  }, {
+    "type" : "PAC",
+    "operator" : "EQUAL",
+    "value" : 9
+  }, {
+    "type" : "PAC",
+    "operator" : "EQUAL",
+    "value" : 10
+  }, {
+    "type" : "PAC",
+    "operator" : "EQUAL",
+    "value" : 7
+  } ],
+  "wholesaleMinBoxes" : 200,
+  "wholesaleMinPercent" : 10.0,
+  "wholesaleMinValidityDenominator" : 3,
+  "wholesaleMinValidityNumerator" : 2
 } ]

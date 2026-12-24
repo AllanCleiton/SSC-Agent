@@ -163,7 +163,12 @@ public class UserProfileStrategy implements PickingStrategy {
             }
             if (profile.getActivationMode()
                     == CollectionProfile.ActivationMode.ALWAYS) {
-                return Optional.of(profile);
+                // Condição do pedido tem prioridade sobre o modo sempre:
+                // com expressão, quem coleta é a ConditionStrategy.
+                if (order.getExpression() == null) {
+                    return Optional.of(profile);
+                }
+                continue;
             }
             // TRIGGER_MATCHES: matches() já garantiu que algum gatilho
             // casou; falta a quantidade ser de atacado pela regra do perfil.
