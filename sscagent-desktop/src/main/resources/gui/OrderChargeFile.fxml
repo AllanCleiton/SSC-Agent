@@ -30,9 +30,9 @@
 
         <columns>
 
-            <TableColumn fx:id="tableColumnProduct" maxWidth="900.0" minWidth="-1.0" prefWidth="120.0" text="CÓD. PRODUTO" />
+            <TableColumn fx:id="tableColumnProduct" maxWidth="900.0" minWidth="-1.0" prefWidth="70.0" text="CÓDIGO" />
 
-            <TableColumn fx:id="tableColumNeed" maxWidth="900.0" minWidth="-1.0" prefWidth="120.0" text="NECESSIDADE" />
+            <TableColumn fx:id="tableColumNeed" maxWidth="900.0" minWidth="-1.0" prefWidth="90.0" text="NECESSIDADE" />
 
             <TableColumn fx:id="tableColumnCondition" maxWidth="900.0" minWidth="-1.0" prefWidth="155.0" text="CONDIÇÃO" />
 
