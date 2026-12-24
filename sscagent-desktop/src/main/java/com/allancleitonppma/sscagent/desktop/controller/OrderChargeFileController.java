@@ -8,6 +8,7 @@ import com.allancleitonppma.sscagent.desktop.alerts.DefaultAlert;
 import com.allancleitonppma.sscagent.desktop.dto.OrderDTO;
 import com.allancleitonppma.sscagent.desktop.util.DataChangeListener;
 import com.allancleitonppma.sscagent.domain.model.entities.clientEntities.ClientCondition;
+import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderIdentity;
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderPreview;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 
@@ -57,6 +58,9 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     private TextField txtNewQuantity;
     @FXML
     private TextField txtNewOrder;
+
+    @FXML private TextField txtNewSequence;
+    @FXML private TextField txtNewCustomer;
 
     @FXML
     private Label lbStatusApply;
@@ -351,16 +355,30 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                 origin = orders.get(actualLineSelected);
             }
 
-            for(OrderPreview orderPreview : orders){
-                if(Objects.equals(orderPreview.getEtiquetteCode(), txtNewCode.getText()))
-                    subtractValue(txtNewQuantity.getText(),actualLineSelected);
+            boolean manualOrder = !txtNewSequence.getText().isBlank()
+                    || !txtNewCustomer.getText().isBlank();
+
+            if (!manualOrder) {
+                for (OrderPreview orderPreview : orders) {
+                    if (Objects.equals(orderPreview.getEtiquetteCode(), txtNewCode.getText()))
+                        subtractValue(txtNewQuantity.getText(), actualLineSelected);
+                }
             }
 
-            String product = origin != null ? origin.getProduct() : txtNewCode.getText();
+            String product = !manualOrder && origin != null ? origin.getProduct() : txtNewCode.getText();
 
             OrderPreview newOrder = new OrderPreview(UUID.randomUUID(), product, Double.parseDouble(txtNewQuantity.getText()), txtNewCondition.getText(), txtNewOrder.getText(), "");
 
-            if(origin != null){
+            if (manualOrder) {
+                Integer sequence = txtNewSequence.getText().isBlank() ? null
+                        : Integer.valueOf(txtNewSequence.getText().trim());
+                Long customerId = txtNewCustomer.getText().isBlank() ? null
+                        : Long.valueOf(txtNewCustomer.getText().trim());
+                newOrder.setSequence(sequence);
+                newOrder.setCustomerId(customerId);
+                newOrder.setEtiquetteCode(txtNewCode.getText());
+                newOrder.setIdentities(List.of(new OrderIdentity(sequence, customerId)));
+            } else if (origin != null) {
                 newOrder.setCustomerId(origin.getCustomerId());
                 newOrder.setEtiquetteCode(origin.getEtiquetteCode());
                 newOrder.setSequence(origin.getSequence());
@@ -374,6 +392,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             txtNewCondition.setText("");
             txtNewQuantity.setText("");
             txtNewOrder.setText("");
+            txtNewSequence.setText("");
+            txtNewCustomer.setText("");
 
             notifyDataChangerListeners();
         }else{
@@ -386,7 +406,10 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
         try {
 
-            var salesLoadUseCase  = OnOpenFileAction();
+            var salesLoadUseCase = OnOpenFileAction();
+            if (salesLoadUseCase == null) {
+                return;
+            }
 
             if(!orders.isEmpty()){
                 orders.clear();

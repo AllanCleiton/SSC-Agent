@@ -49,10 +49,12 @@
     </TableView>
    <HBox spacing="10.0" styleClass="import-bar">
       <children>
-         <TextField fx:id="txtNewCondition" promptText="Inserir condição" HBox.hgrow="ALWAYS" />
-         <TextField fx:id="txtNewCode" prefWidth="80.0" promptText="Código" />
-         <TextField fx:id="txtNewQuantity" prefWidth="80.0" promptText="Quantidade" />
-         <TextField fx:id="txtNewOrder" prefWidth="80.0" promptText="Pedido" />
+          <TextField fx:id="txtNewCondition" promptText="Inserir condição" prefWidth="320.0" />
+          <TextField fx:id="txtNewCode" prefWidth="80.0" promptText="Código" />
+          <TextField fx:id="txtNewQuantity" prefWidth="80.0" promptText="Quantidade" />
+          <TextField fx:id="txtNewOrder" prefWidth="80.0" promptText="Pedido" />
+          <TextField fx:id="txtNewSequence" prefWidth="80.0" promptText="Sequência" />
+          <TextField fx:id="txtNewCustomer" prefWidth="90.0" promptText="Cliente" />
          <Button fx:id="btnLoaderFile1" onAction="#onNewOrderAction" text="Aplicar" />
          <Label text="Status:" />
          <Label fx:id="lbStatusApply" prefHeight="17.0" prefWidth="79.0" styleClass="import-status" text="Aguardando..." HBox.hgrow="NEVER" />

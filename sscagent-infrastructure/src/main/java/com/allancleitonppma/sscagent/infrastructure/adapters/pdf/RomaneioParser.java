@@ -301,8 +301,7 @@ public class RomaneioParser {
 
                     item.quantity =
                             Double.parseDouble(
-                                    quantityElement.text()
-                                            .replace(",", ".")
+                                    quantityElement.text().replace(".", "").replace(",", ".")
                             );
 
                     break;
