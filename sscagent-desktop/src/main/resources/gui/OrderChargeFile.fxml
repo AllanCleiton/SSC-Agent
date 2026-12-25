@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.ProgressBar?>
 <VBox spacing="10.0" styleClass="order-charge-file" stylesheets="@../css/OrderChargeFile.css" xmlns="http://javafx.com/javafx/21.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.OrderChargeFileController">
 
     <HBox spacing="10.0" styleClass="import-bar">
@@ -19,28 +20,28 @@
         <Button fx:id="btnLoaderFile" onAction="#onLoaderAction" text="Abrir" />
         <Button fx:id="btnConsolidate" onAction="#onBtnConsolidateAction" text="Consolidar" />
 
-        <Button fx:id="btxGeneretPicking" mnemonicParsing="false" text="Gerar Mapa" onAction="#onGenerateMapAction">
+        <Button fx:id="btxGeneretPicking" mnemonicParsing="false" onAction="#onGenerateMapAction" text="Gerar Mapa">
             <HBox.margin>
                 <Insets />
             </HBox.margin>
         </Button>
 
     </HBox>
-    <TableView fx:id="tableViewOrderCharge" styleClass="order-table" VBox.vgrow="ALWAYS" >
+    <TableView fx:id="tableViewOrderCharge" styleClass="order-table" VBox.vgrow="ALWAYS">
 
         <columns>
 
-            <TableColumn fx:id="tableColumnProduct" maxWidth="900.0" minWidth="-1.0" prefWidth="70.0" text="CÓDIGO" />
+            <TableColumn fx:id="tableColumnProduct"  minWidth="-1.0" prefWidth="70.0" text="CÓDIGO" />
 
-            <TableColumn fx:id="tableColumNeed" maxWidth="900.0" minWidth="-1.0" prefWidth="90.0" text="NECESSIDADE" />
+            <TableColumn fx:id="tableColumNeed"  minWidth="-1.0" prefWidth="90.0" text="NECESSIDADE" />
 
-            <TableColumn fx:id="tableColumnCondition" maxWidth="900.0" minWidth="-1.0" prefWidth="155.0" text="CONDIÇÃO" />
+            <TableColumn fx:id="tableColumnCondition"  minWidth="-1.0" prefWidth="90.0" text="CONDIÇÃO" />
 
-            <TableColumn fx:id="tableColumnInstruction" maxWidth="1000.0" minWidth="-1.0" prefWidth="180.0" text="INSTRUÇÃO" />
+            <TableColumn fx:id="tableColumnInstruction"  minWidth="-1.0" prefWidth="120.0" text="INSTRUÇÃO" />
 
             <TableColumn fx:id="colSequence" prefWidth="110.0" text="SEQUÊNCIA(S)" />
 
-            <TableColumn maxWidth="900.0" minWidth="-1.0" prefWidth="200.0" text="STATUS" fx:id="colStatus" />
+            <TableColumn fx:id="colStatus" maxWidth="900.0" minWidth="-1.0" prefWidth="200.0" text="STATUS" />
 
 
 
@@ -49,13 +50,14 @@
     </TableView>
    <HBox spacing="10.0" styleClass="import-bar">
       <children>
-          <TextField fx:id="txtNewCondition" promptText="Inserir condição" prefWidth="320.0" />
+          <TextField fx:id="txtNewCondition" minWidth="100" prefWidth="180.0" promptText="Inserir condição" />
           <TextField fx:id="txtNewCode" prefWidth="80.0" promptText="Código" />
           <TextField fx:id="txtNewQuantity" prefWidth="80.0" promptText="Quantidade" />
           <TextField fx:id="txtNewOrder" prefWidth="80.0" promptText="Pedido" />
           <TextField fx:id="txtNewSequence" prefWidth="80.0" promptText="Sequência" />
           <TextField fx:id="txtNewCustomer" prefWidth="90.0" promptText="Cliente" />
          <Button fx:id="btnLoaderFile1" onAction="#onNewOrderAction" text="Aplicar" />
+          <Region maxHeight="28.0" minHeight="28.0" prefHeight="28.0" prefWidth="70" HBox.hgrow="ALWAYS" />
          <Label text="Status:" />
          <Label fx:id="lbStatusApply" prefHeight="17.0" prefWidth="79.0" styleClass="import-status" text="Aguardando..." HBox.hgrow="NEVER" />
       </children>
