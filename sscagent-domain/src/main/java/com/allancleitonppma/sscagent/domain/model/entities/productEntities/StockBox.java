@@ -67,7 +67,7 @@ public class StockBox{
         return productionDate;
     }
 
-    public Integer getDaysToExpiry() {
+    public Integer getDaysToExpire() {
         return daysToExpiry;
     }
 

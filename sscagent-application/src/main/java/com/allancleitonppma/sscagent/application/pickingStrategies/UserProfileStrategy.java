@@ -438,15 +438,15 @@ public class UserProfileStrategy implements PickingStrategy {
             if (!hasValidAddress(box)) {
                 continue;
             }
-            if (box.getDaysToExpiry() == null
-                    || box.getDaysToExpiry() < minimumDays) {
+            if (box.getDaysToExpire() == null
+                    || box.getDaysToExpire() < minimumDays) {
                 continue;
             }
             collectable.add(box);
         }
         // Mais velha primeiro; no empate, posição mais fácil.
         collectable.sort(Comparator
-                .comparingInt(StockBox::getDaysToExpiry)
+                .comparingInt(StockBox::getDaysToExpire)
                 .thenComparingInt(UserProfileStrategy::accessWeight));
 
         int plannedBoxes = 0;

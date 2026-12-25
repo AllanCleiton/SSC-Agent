@@ -8,7 +8,6 @@ import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.Expre
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
-import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 import com.allancleitonppma.sscagent.domain.model.enums.ComparisonOperator;
 import com.allancleitonppma.sscagent.domain.model.enums.ConditionType;
 import com.allancleitonppma.sscagent.domain.model.enums.LogicalOperator;
@@ -404,7 +403,7 @@ public class ConditionStrategy implements PickingStrategy {
         return switch (variable) {
 
             case ConditionType.PAC -> stockBox.packages;
-            case ConditionType.DIAS -> stockBox.getDaysToExpiry();
+            case ConditionType.DIAS -> stockBox.getDaysToExpire();
             case ConditionType.PRO -> stockBox.productionDate;
             case ConditionType.VAL -> stockBox.expirationDate;
         };

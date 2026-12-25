@@ -193,8 +193,8 @@ public class OrderStatusCalculator {
                 .filter(this::hasValidAddress)
                 .filter(box -> expression != null
                         ? conditionStrategy.matchesExact(expression, box)
-                        : box.getDaysToExpiry() != null
-                        && box.getDaysToExpiry() >= minimumDays)
+                        : box.getDaysToExpire() != null
+                        && box.getDaysToExpire() >= minimumDays)
                 .count();
     }
 

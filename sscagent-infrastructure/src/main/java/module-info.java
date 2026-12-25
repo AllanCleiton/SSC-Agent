@@ -9,7 +9,7 @@ module sscagent.infrastructure {
     requires tools.jackson.dataformat.yaml;
     requires java.sql;
 
-
+    exports com.allancleitonppma.sscagent.infrastructure.adapters.sqlite;
     exports com.allancleitonppma.sscagent.infrastructure.adapters.json;
     exports com.allancleitonppma.sscagent.infrastructure.adapters.excel;
     exports com.allancleitonppma.sscagent.infrastructure.config;
