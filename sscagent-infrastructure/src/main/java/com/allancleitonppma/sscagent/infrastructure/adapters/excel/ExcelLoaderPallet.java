@@ -5,7 +5,6 @@ import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 import com.allancleitonppma.sscagent.infrastructure.Utils.DefaultAddressParser;
 import com.allancleitonppma.sscagent.infrastructure.config.AddressProfileLoader;
 import com.allancleitonppma.sscagent.infrastructure.dto.AddressPattern;
-import com.allancleitonppma.sscagent.infrastructure.dto.IdIntegration;
 import com.allancleitonppma.sscagent.infrastructure.dto.PalletDto;
 import com.allancleitonppma.sscagent.infrastructure.exceptions.SpreadsheetReadException;
 import org.apache.poi.ss.usermodel.Row;
@@ -161,8 +160,6 @@ public class ExcelLoaderPallet implements PalletReader {
         pallet.setDaysToExpire(palletDto.diasAVencer == null ? 0 : palletDto.diasAVencer);
 
         pallet.setAddress( addressParser.parse(palletDto.local));  //<- tem que consertar aqui.
-        pallet.setSankhyaId(IdIntegration.getIntegrationIds().get(palletDto.apontamento));
-
         return pallet;
     }
 
