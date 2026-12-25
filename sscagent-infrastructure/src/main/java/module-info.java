@@ -7,7 +7,7 @@ module sscagent.infrastructure {
     requires org.apache.poi.ooxml;
     requires org.apache.pdfbox;
     requires tools.jackson.dataformat.yaml;
-
+    requires java.sql;
 
 
     exports com.allancleitonppma.sscagent.infrastructure.adapters.json;
