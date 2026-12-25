@@ -865,4 +865,13 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     }
 
 
+    @FXML
+    public void onClearTableAction() {
+        orders.clear();
+        actualLineSelected = -1;
+        txtImportPath.setText("");
+        upDateTableVew();
+        lbStatusApply.setText("Tabela limpa!");
+    }
+
 }

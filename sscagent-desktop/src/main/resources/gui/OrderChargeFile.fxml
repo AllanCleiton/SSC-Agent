@@ -17,6 +17,7 @@
 
         <TextField fx:id="txtImportPath" promptText="Caminho do aquivo" styleClass="text-field" HBox.hgrow="ALWAYS" />
         <ProgressBar fx:id="progressGeneration" prefWidth="220.0" progress="0.0" visible="false" />
+        <Button fx:id="btnClearTable" onAction="#onClearTableAction" text="Limpar" />
         <Button fx:id="btnLoaderFile" onAction="#onLoaderAction" text="Abrir" />
         <Button fx:id="btnConsolidate" onAction="#onBtnConsolidateAction" text="Consolidar" />
 

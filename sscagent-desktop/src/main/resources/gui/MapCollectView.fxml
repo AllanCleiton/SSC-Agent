@@ -72,7 +72,7 @@
          </HBox.margin>
         </Label>
 
-        <Button fx:id="btnLoadMatrix" maxWidth="96" minWidth="96" onAction="#onLoadMatrixAction" prefWidth="96" styleClass="action-button" text="Recarregar" />
+        <Button fx:id="btnLoadMatrix" maxWidth="100" minWidth="110" onAction="#onLoadMatrixAction" prefWidth="110" styleClass="action-button" text="Recarregar" />
         <Button fx:id="btnApplyMap" maxWidth="140" minWidth="90" onAction="#onApplyMapAction" prefWidth="90" styleClass="action-button" text="Aplicar" />
 
         <Button fx:id="btnPrint" onAction="#onPrintAction" styleClass="action-button" text="Imprimir" />
