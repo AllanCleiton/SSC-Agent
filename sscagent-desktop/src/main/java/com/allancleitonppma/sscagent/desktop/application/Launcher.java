@@ -38,8 +38,8 @@ public class Launcher extends Application {
             double screenHeight = bounds.getHeight();
 
             // Tamanho inicial proporcional à tela
-            double windowWidth = screenWidth * 0.90;
-            double windowHeight = screenHeight * 0.90;
+            double windowWidth = screenWidth * 0.70;
+            double windowHeight = screenHeight * 0.70;
 
             // Limites mínimos proporcionais à resolução
             primaryStage.setMinWidth(Math.min(1100, screenWidth * 0.75));
