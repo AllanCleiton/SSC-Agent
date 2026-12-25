@@ -1,5 +1,6 @@
 package com.allancleitonppma.sscagent.desktop.controller;
 
+import com.allancleitonppma.sscagent.application.ports.StockUpdate;
 import com.allancleitonppma.sscagent.application.services.CollectionMapFormatter;
 import com.allancleitonppma.sscagent.application.usecase.ImportPallet;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
@@ -751,8 +752,7 @@ public class MapCollectController implements Initializable {
 
     private void runStockUpdate(String txtResult) {
         List<PickingMap> toUpdate = new ArrayList<>(maps);
-        ExcelStockUpdater updater = new ExcelStockUpdater(
-                Path.of("Data", "Pallet.xls"), STOCKBOX_FILE);
+        StockUpdate updater = createStockUpdate();
 
         Task<List<String>> task = new Task<>() {
             @Override
@@ -1174,5 +1174,9 @@ public class MapCollectController implements Initializable {
             controller.getLbMapPositions().setStyle(
                     "-fx-font-size: " + size + "px;");
         }
+    }
+
+    private StockUpdate createStockUpdate() {
+        return new ExcelStockUpdater(Path.of("Data", "Pallet.xls"), STOCKBOX_FILE);
     }
 }

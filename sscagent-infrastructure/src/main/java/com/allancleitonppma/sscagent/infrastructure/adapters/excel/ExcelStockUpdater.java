@@ -1,5 +1,6 @@
 package com.allancleitonppma.sscagent.infrastructure.adapters.excel;
 
+import com.allancleitonppma.sscagent.application.ports.StockUpdate;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
@@ -41,7 +42,7 @@ import java.util.Map;
  * substituem os originais no fim; quem chama guarda snapshot para
  * rollback se algo falhar.
  */
-public class ExcelStockUpdater {
+public class ExcelStockUpdater implements StockUpdate {
 
     private static final int PALLET_ID = 0;
     private static final int PALLET_TOTAL_BOXES = 4;
@@ -55,6 +56,8 @@ public class ExcelStockUpdater {
     private final Path palletFile;
     private final Path stockBoxFile;
     private final DataFormatter formatter = new DataFormatter();
+
+
 
     public ExcelStockUpdater(Path palletFile, Path stockBoxFile) {
         this.palletFile = palletFile;
