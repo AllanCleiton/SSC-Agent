@@ -269,23 +269,17 @@ public class CollectionMapFormatter {
         if (condition != null) {
             text.append("CONDIÇÃO: ").append(condition)
                     .append(System.lineSeparator());
-        } else if (pickingMap.getClientRuleDescription() != null
-                && !pickingMap.getClientRuleDescription().isBlank()) {
-            text.append("REGRA DO CLIENTE: ")
-                    .append(pickingMap.getClientRuleDescription().trim())
-                    .append(System.lineSeparator());
         }
+
         text.append("-".repeat(69)).append(System.lineSeparator());
 
         // Validade só aparece (e só separa linhas) quando a condição
         // fala de data/dias ou é regra de cliente. Condição só de PAC
         // não mostra validade nem separa a mesma rua por validade.
         boolean showValidity =
-                (pickingMap.getClientRuleDescription() != null
-                        && !pickingMap.getClientRuleDescription().isBlank())
-                        || (condition != null
+                condition != null
                         && condition.toUpperCase()
-                        .matches(".*\\b(DIAS|VAL|PRO)\\b.*"));
+                        .matches(".*\\b(DIAS|VAL|PRO)\\b.*");
 
         List<SpecialLine> lines = specialLines(pickingMap, code, showValidity);
         if (lines.isEmpty()) {
@@ -313,28 +307,25 @@ public class CollectionMapFormatter {
                     .comparingInt(Position::level)
                     .thenComparing(Position::module,
                             Comparator.nullsLast(String::compareTo)));
-            String positions = String.join(" ",
-                    line.positions.stream().map(Position::text).toList());
             String validity = !showValidity || line.validity == null
                     ? "" : "  val. " + line.validity;
 
             if (first) {
-                text.append(String.format("%-10s %-7s Cam %d  Rua %d = %s%s",
-                        line.displayCode, totalBoxes + "cx",
-                        numberIn(line.zone), numberIn(line.street),
-                        positions, validity));
+                appendWrapped(text, String.format("%-10s %-7s Cam %d  Rua %d = ",
+                                line.displayCode, totalBoxes + "cx",
+                                numberIn(line.zone), numberIn(line.street)),
+                        line.positions, validity);
                 first = false;
             } else if (line.zone != null && line.zone.equals(previousZone)) {
-                // Mesma câmara: indenta até a coluna da rua.
-                text.append(" ".repeat(26))
-                        .append("Rua ").append(numberIn(line.street))
-                        .append(" = ").append(positions).append(validity);
+                appendWrapped(text, " ".repeat(26) + "Rua "
+                                + numberIn(line.street) + " = ",
+                        line.positions, validity);
             } else {
                 text.append(System.lineSeparator());
-                text.append(" ".repeat(19))
-                        .append("Cam ").append(numberIn(line.zone))
-                        .append("  Rua ").append(numberIn(line.street))
-                        .append(" = ").append(positions).append(validity);
+                appendWrapped(text, " ".repeat(19) + "Cam "
+                                + numberIn(line.zone) + "  Rua "
+                                + numberIn(line.street) + " = ",
+                        line.positions, validity);
             }
             text.append(System.lineSeparator());
             previousZone = line.zone;
@@ -346,6 +337,29 @@ public class CollectionMapFormatter {
                     .append(System.lineSeparator());
         }
         return text.toString().stripTrailing();
+    }
+
+    private void appendWrapped(StringBuilder text, String prefix,
+                               List<Position> positions, String validity) {
+        int indent = prefix.length();
+        StringBuilder line = new StringBuilder(prefix);
+        List<String> tokens = new ArrayList<>(
+                positions.stream().map(Position::text).toList());
+        if (validity != null && !validity.isBlank()) {
+            tokens.add(validity.trim());
+        }
+        for (String token : tokens) {
+            if (line.length() > indent
+                    && line.length() + 1 + token.length() > 69) {
+                text.append(line).append(System.lineSeparator());
+                line = new StringBuilder(" ".repeat(indent));
+            }
+            if (line.length() > indent) {
+                line.append(' ');
+            }
+            line.append(token);
+        }
+        text.append(line);
     }
 
     /**
