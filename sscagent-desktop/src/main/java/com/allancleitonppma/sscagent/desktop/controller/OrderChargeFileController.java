@@ -355,8 +355,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                 origin = orders.get(actualLineSelected);
             }
 
-            boolean manualOrder = !txtNewSequence.getText().isBlank()
-                    || !txtNewCustomer.getText().isBlank();
+            boolean manualOrder = !txtNewSequence.getText().isBlank() || !txtNewCustomer.getText().isBlank();
 
             if (!manualOrder) {
                 for (OrderPreview orderPreview : orders) {
@@ -365,18 +364,21 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                 }
             }
 
-            String product = !manualOrder && origin != null ? origin.getProduct() : txtNewCode.getText();
-
+            String[] codes = manualOrder ? resolveProductCodes(txtNewCode.getText()) : null;
+            if (manualOrder && codes == null) {
+                lbStatusApply.setText("Produto não encontrado!");
+                return;
+            }
+            String product = !manualOrder && origin != null ? origin.getProduct() : codes[0];
+            String etiquetteCode = codes == null ? null : codes[1];
             OrderPreview newOrder = new OrderPreview(UUID.randomUUID(), product, Double.parseDouble(txtNewQuantity.getText()), txtNewCondition.getText(), txtNewOrder.getText(), "");
 
             if (manualOrder) {
-                Integer sequence = txtNewSequence.getText().isBlank() ? null
-                        : Integer.valueOf(txtNewSequence.getText().trim());
-                Long customerId = txtNewCustomer.getText().isBlank() ? null
-                        : Long.valueOf(txtNewCustomer.getText().trim());
+                Integer sequence = txtNewSequence.getText().isBlank() ? null  : Integer.valueOf(txtNewSequence.getText().trim());
+                Long customerId = txtNewCustomer.getText().isBlank() ? null  : Long.valueOf(txtNewCustomer.getText().trim());
                 newOrder.setSequence(sequence);
                 newOrder.setCustomerId(customerId);
-                newOrder.setEtiquetteCode(txtNewCode.getText());
+                newOrder.setEtiquetteCode(etiquetteCode);
                 newOrder.setIdentities(List.of(new OrderIdentity(sequence, customerId)));
             } else if (origin != null) {
                 newOrder.setCustomerId(origin.getCustomerId());
@@ -399,6 +401,27 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         }else{
             lbStatusApply.setText("Falhou!");
         }
+    }
+
+    private String[] resolveProductCodes(String typedCode) {
+        List<StockBox> boxes = statusStockCache;
+        if (boxes == null || typedCode == null) {
+            return null;
+        }
+        String code = typedCode.trim();
+        for (StockBox box : boxes) {
+            if (box == null) {
+                continue;
+            }
+            String sankhya = box.getSankhyaId() == null
+                    ? null : String.valueOf(box.getSankhyaId());
+            String etiquette = box.getIntegrationCode() == null
+                    ? null : String.valueOf(box.getIntegrationCode());
+            if (code.equals(sankhya) || code.equals(etiquette)) {
+                return new String[]{sankhya, etiquette};
+            }
+        }
+        return null;
     }
 
     @FXML
@@ -500,11 +523,10 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
-
         initializeNodes();
         tableViewOrderCharge.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         btnConsolidate.setDisable(true);
-
+        refreshOrderStatus(true);
     }
 
 

@@ -139,9 +139,10 @@ public class MapCollectController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
-        txtQtdeRequired.textProperty().addListener(
-                (observable, oldValue, newValue) -> updateTotals());
+        txtQtdeRequired.textProperty().addListener((observable, oldValue, newValue) -> updateTotals());
+        paneMapCollect.widthProperty().addListener((observable, oldValue, newValue) -> updateCardFontSize());
         updateTopBar(null);
+
     }
 
     /**
@@ -200,6 +201,8 @@ public class MapCollectController implements Initializable {
 
         configToggleButtons();
         updateTopBar(null);
+
+        updateCardFontSize();
     }
 
     private void addMapCollect(int index) throws IOException {
@@ -1159,5 +1162,17 @@ public class MapCollectController implements Initializable {
         }
         mapCollectNodeControllers.get(index)
                 .getThisToggle().setSelected(true);
+    }
+
+    private void updateCardFontSize() {
+        double width = paneMapCollect.getWidth();
+        if (width <= 0) {
+            return;
+        }
+        double size = Math.max(8, Math.min(14, width / 42.0));
+        for (MapCollectNodeController controller : mapCollectNodeControllers) {
+            controller.getLbMapPositions().setStyle(
+                    "-fx-font-size: " + size + "px;");
+        }
     }
 }

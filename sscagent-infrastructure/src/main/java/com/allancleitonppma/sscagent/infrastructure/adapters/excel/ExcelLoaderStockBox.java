@@ -226,6 +226,7 @@ public class ExcelLoaderStockBox implements StockBoxReader {
         box.productName = boxStockDTO.getProductDescription();
         box.NetWeight = boxStockDTO.getNetWeight();
         box.SankhyaId = boxStockDTO.getSankhyaId();
+        box.integrationCode = boxStockDTO.getIntegrationCode();
         box.productionDate = LocalDate.parse(boxStockDTO.getManufacturingDate(), DATE_FORMAT);
         box.sourceStatus = boxStockDTO.getStatus();
         return box;

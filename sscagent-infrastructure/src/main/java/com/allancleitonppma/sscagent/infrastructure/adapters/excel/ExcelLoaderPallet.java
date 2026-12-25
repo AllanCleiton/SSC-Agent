@@ -58,14 +58,13 @@ public class ExcelLoaderPallet implements PalletReader {
                  *
                  * Se estiver vazia, a linha inteira é ignorada.
                  */
-                String etiquetaPallet = getString(row.getCell(1));
-                String idProduct = getString(row.getCell(3));
+                String etiquetaPallet = getString(row.getCell(0));
 
                 if (etiquetaPallet.isBlank()) {
                     continue;
                 }
 
-                if(idProduct.equals(idPallet)) {
+                if (normalize(etiquetaPallet).equals(normalize(idPallet))) {
                     return new PalletDto(
                             getString(row.getCell(0)),
                             getString(row.getCell(1)),
@@ -167,9 +166,9 @@ public class ExcelLoaderPallet implements PalletReader {
         return pallet;
     }
 
-    @Override
     public Pallet palletLoad(String id) throws IOException {
-        return mapPallet(load(id));
+        PalletDto dto = load(id);
+        return dto == null ? null : mapPallet(dto);
     }
 
     @Override

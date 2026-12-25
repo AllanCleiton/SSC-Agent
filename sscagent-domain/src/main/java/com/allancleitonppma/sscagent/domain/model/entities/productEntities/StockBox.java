@@ -19,6 +19,7 @@ public class StockBox{
         public Integer daysToExpiry;
         public String sourceStatus;
         public boolean isAvailable;
+        public Long integrationCode;
 
         public StockBox(
         ){
@@ -86,6 +87,9 @@ public class StockBox{
         this.daysToExpiry = daysToExpiry;
     }
 
+    public Long getIntegrationCode() {
+        return integrationCode;
+    }
 
     @Override
     public String toString() {
