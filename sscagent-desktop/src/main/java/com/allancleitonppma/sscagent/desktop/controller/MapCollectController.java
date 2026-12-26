@@ -3,12 +3,15 @@ package com.allancleitonppma.sscagent.desktop.controller;
 import com.allancleitonppma.sscagent.application.ports.StockUpdate;
 import com.allancleitonppma.sscagent.application.services.CollectionMapFormatter;
 import com.allancleitonppma.sscagent.application.usecase.ImportPallet;
+import com.allancleitonppma.sscagent.desktop.util.DataMode;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.InterpretedOrder;
 import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.PickingMap;
 import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Address;
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
+import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.MirrorDatabase;
+import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.SqliteStockUpdater;
 import com.allancleitonppma.sscagent.infrastructure.config.LastVisitedPalletStore;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -1177,6 +1180,11 @@ public class MapCollectController implements Initializable {
     }
 
     private StockUpdate createStockUpdate() {
-        return new ExcelStockUpdater(Path.of("Data", "Pallet.xls"), STOCKBOX_FILE);
+        if (DataMode.isDatabaseMode()) {
+            return new SqliteStockUpdater(new MirrorDatabase(
+                    Path.of("Data", "espelho.db")));
+        }
+        return new ExcelStockUpdater(
+                Path.of("Data", "Pallet.xls"), STOCKBOX_FILE);
     }
 }

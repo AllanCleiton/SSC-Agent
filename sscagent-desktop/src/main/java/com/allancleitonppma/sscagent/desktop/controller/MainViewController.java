@@ -1,6 +1,7 @@
 package com.allancleitonppma.sscagent.desktop.controller;
 
 import com.allancleitonppma.sscagent.desktop.enums.ResizeDirection;
+import com.allancleitonppma.sscagent.desktop.util.DataMode;
 import com.allancleitonppma.sscagent.infrastructure.config.LastVisitedPalletStore;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -306,7 +307,7 @@ public class MainViewController implements Initializable {
 
     public void initializeNodes() throws IOException {
         comboBoxDataMode.getItems().add("Arquivo");
-        comboBoxDataMode.getItems().add("Banco De dados");
+        comboBoxDataMode.getItems().add("Banco de Dados");
         comboBoxDataMode.getSelectionModel().selectFirst();
         //CARREGANDO O CONTEUDO DA ABA ORDEM DE CARGA
         loadOrderChargeView(comboBoxDataMode.getValue());
@@ -319,13 +320,17 @@ public class MainViewController implements Initializable {
                     System.out.println("Valor anterior: " + oldValue);
                     System.out.println("Novo valor: " + newValue);
                     try {
+                        DataMode.setDatabaseMode("Banco De dados".equals(newValue));
                         //CARREGANDO O CONTEUDO DA ABA ORDEM DE CARGA
                         loadOrderChargeView(newValue);
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
 
+
+
                 });
+
     }
 
 
@@ -359,12 +364,8 @@ public class MainViewController implements Initializable {
         String path = "/gui/OrderChargeFileView.fxml";
         switch (mode) {
 
-            case "Arquivo" -> path = (
+            case "Arquivo", "Banco e Dados" -> path = (
                     "/gui/OrderChargeFile.fxml"
-            );
-
-            case "Banco De dados" -> path = (
-                    "/gui/OrderChargeDatabaseView.fxml"
             );
 
         }
