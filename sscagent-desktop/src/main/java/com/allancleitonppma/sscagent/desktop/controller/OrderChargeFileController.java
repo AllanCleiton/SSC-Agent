@@ -664,7 +664,6 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             upDateTableVew();
 
-            //subscribeDataChangeListener(this);
         }
 
 

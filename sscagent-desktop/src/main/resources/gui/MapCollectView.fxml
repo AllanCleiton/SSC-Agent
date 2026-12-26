@@ -38,12 +38,12 @@
         <TextField fx:id="txtSearchProduct" onAction="#onSearchProductAction" prefWidth="160" promptText="Buscar produto" />
 
         <Label fx:id="lblSearchCount" text="" />
-        <Button onAction="#onSearchPreviousAction" text="▲" />
-        <Button onAction="#onSearchNextAction" text="▼" />
+        <Button onAction="#onSearchPreviousAction" minWidth="27" text="▲" />
+        <Button onAction="#onSearchNextAction" minWidth="27" text="▼" />
 
         <Region HBox.hgrow="ALWAYS" />
 
-        <TextField fx:id="txtQtdeRequired" promptText="solicitado">
+        <TextField fx:id="txtQtdeRequired" minWidth="90" prefWidth="120" promptText="solicitado">
             <font>
                 <Font size="14.0" />
             </font>

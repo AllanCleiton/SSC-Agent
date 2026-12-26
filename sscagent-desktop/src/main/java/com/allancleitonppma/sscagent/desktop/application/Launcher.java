@@ -42,8 +42,8 @@ public class Launcher extends Application {
             double windowHeight = screenHeight * 0.70;
 
             // Limites mínimos proporcionais à resolução
-            primaryStage.setMinWidth(Math.min(1100, screenWidth * 0.75));
-            primaryStage.setMinHeight(Math.min(650, screenHeight * 0.75));
+            primaryStage.setMinWidth(Math.min(1250, screenWidth * 0.75));
+            primaryStage.setMinHeight(Math.min(750, screenHeight * 0.75));
 
             primaryStage.setWidth(windowWidth);
             primaryStage.setHeight(windowHeight);
