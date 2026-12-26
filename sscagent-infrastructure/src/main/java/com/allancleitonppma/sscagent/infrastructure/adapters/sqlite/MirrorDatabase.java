@@ -64,6 +64,7 @@ public class MirrorDatabase {
                     expiration_date TEXT,
                     packages INTEGER,
                     weight REAL,
+                    production_date TEXT,
                     PRIMARY KEY (snapshot_id, box_id)
                 )""");
         statement.execute("""
@@ -94,5 +95,6 @@ public class MirrorDatabase {
                     product_code TEXT PRIMARY KEY,
                     pallet_id TEXT NOT NULL
                 )""");
+
     }
 }

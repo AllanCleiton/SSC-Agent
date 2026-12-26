@@ -56,7 +56,7 @@ public class SqliteStockBoxReader implements StockBoxReader {
         String sql = """
                 SELECT b.box_id, b.pallet_id, b.sankhya_id,
                        b.integration_code, b.address, b.days_to_expire,
-                       b.expiration_date, b.packages, b.weight
+                       b.expiration_date, b.packages, b.weight, b.production_date
                 FROM box b
                 WHERE b.snapshot_id = (SELECT MAX(id) FROM snapshot)
                   AND b.box_id NOT IN (SELECT box_id FROM used_box)
@@ -76,17 +76,18 @@ public class SqliteStockBoxReader implements StockBoxReader {
                     box.SankhyaId = parseLong(result.getString("sankhya_id"));
                     box.integrationCode = parseLong(result.getString("integration_code"));
                     box.productCode = result.getString("sankhya_id");
-                    box.address = new DefaultAddressParser(
-                            new AddressPattern("CAM", "R", "A"),
-                            addressProfile)
-                            .parse(result.getString("address"));
+                    box.address = new DefaultAddressParser(new AddressPattern("CAM", "R", "A"), addressProfile).parse(result.getString("address"));
                     box.daysToExpiry = getInteger(result, "days_to_expire");
                     String expiration = result.getString("expiration_date");
-                    box.expirationDate = expiration == null
-                            ? null : LocalDate.parse(expiration);
+                    box.expirationDate = expiration == null ? null : LocalDate.parse(expiration);
                     box.packages = getInteger(result, "packages");
                     box.NetWeight = getDouble(result, "weight");
+
+                    String production = result.getString("production_date");
+                    box.productionDate = production == null ? null : LocalDate.parse(production);
+
                     boxes.add(box);
+
                 }
             }
         } catch (SQLException e) {

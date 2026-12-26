@@ -142,23 +142,19 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
                 // Carrega as condições em variáveis locais.
                 // Evita trabalhar com coleções compartilhadas com a interface.
-                List<ClientCondition> conditions =
-                        ClientConditionLoader.loadDefault();
+                List<ClientCondition> conditions = ClientConditionLoader.loadDefault();
 
-                MirrorDatabase mirror = new MirrorDatabase(
-                        Path.of("Data", "espelho.db"));
+                MirrorDatabase mirror = new MirrorDatabase(Path.of("Data", "espelho.db"));
 
                 var importPallet = new ImportPallet(DataMode.isDatabaseMode() ? new SqlitePalletReader(mirror) : new ExcelLoaderPallet(Path.of("Data", "Pallet.xls")));
 
                 var importStockBox = new ImportStockBox(DataMode.isDatabaseMode() ? new SqliteStockBoxReader(mirror) : new ExcelLoaderStockBox(Path.of("Data", "StockBox.xls")));
 
-                var converter = new OrderPreviewConverter(
-                        new InterpretationEngine());
+                var converter = new OrderPreviewConverter(new InterpretationEngine());
 
                 var interpretedOrders = converter.converter(ordersSnapshot);
 
-                LastVisitedPalletStore lastVisitedPalletStore =
-                        new LastVisitedPalletStore();
+                LastVisitedPalletStore lastVisitedPalletStore = new LastVisitedPalletStore();
 
                 var generateCollectionMap = new GenerateCollectionMap(
                         importPallet,
@@ -174,6 +170,15 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                     updateProgress(done, total);
                     updateMessage("Gerando mapa... " + done + " de " + total);
                 });
+
+                /*--------------------------------------------------------------------------------
+                System.out.println("Modo banco: " + DataMode.isDatabaseMode());
+                System.out.println("Caixas do primeiro produto: "
+                        + importStockBox.StockBoxLoadAll(
+                        interpretedOrders.get(0).getProduct()).size()
+                        + " produto=" + interpretedOrders.get(0).getProduct());
+
+                //---------------------------------------------------------------------------------*/
 
                 // Geração propriamente dita.
                 generateCollectionMap.toGenerate(interpretedOrders);
@@ -535,7 +540,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         refreshOrderStatus(true);
 
         //--------TEMPORARIO PARA CARREGAR O ESTOQUE NO ESPELHO DO DB
-       /* Thread importThread = new Thread(() -> {
+        /*Thread importThread = new Thread(() -> {
             try {
                 importSnapshotToMirror();
                 System.out.println("Snapshot importado para o espelho.");

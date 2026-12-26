@@ -20,9 +20,7 @@ public class MirrorSnapshotImporter {
         this.database = database;
     }
 
-    public long importSnapshot(List<Pallet> pallets,
-                               List<StockBox> boxes,
-                               String source) throws IOException {
+    public long importSnapshot(List<Pallet> pallets, List<StockBox> boxes, String source) throws IOException {
         try (Connection connection = database.open()) {
             connection.setAutoCommit(false);
             try {
@@ -64,8 +62,8 @@ public class MirrorSnapshotImporter {
                         + "days_to_expire) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
             for (Pallet pallet : pallets) {
                 statement.setLong(1, snapshotId);
-                statement.setString(2, pallet.getPalletID());
-                statement.setString(3, pallet.getProductCode());
+                statement.setString(2, normalizeCode(pallet.getPalletID()));
+                statement.setString(3, normalizeCode(pallet.getProductCode()));
                 statement.setString(4, pallet.getSankhyaId());
                 statement.setString(5, addressText(pallet.getAddress()));
                 statement.setInt(6, pallet.getExpectedBoxCount());
@@ -81,12 +79,12 @@ public class MirrorSnapshotImporter {
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT OR REPLACE INTO box (snapshot_id, box_id, pallet_id, "
                         + "sankhya_id, integration_code, address, "
-                        + "days_to_expire, expiration_date, packages, weight) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                        + "days_to_expire, expiration_date, packages, weight, production_date) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             for (StockBox box : boxes) {
                 statement.setLong(1, snapshotId);
                 statement.setString(2, box.getProductId());
-                statement.setString(3, box.palletId);
+                statement.setString(3, normalizeCode(box.getPalletId()));
                 statement.setString(4, box.getSankhyaId() == null ? null : String.valueOf(box.getSankhyaId()));
                 statement.setString(5, box.getIntegrationCode() == null ? null : String.valueOf(box.getIntegrationCode()));
                 statement.setString(6, addressText(box.getAddress()));
@@ -94,6 +92,7 @@ public class MirrorSnapshotImporter {
                 statement.setString(8, box.getExpirationDate() == null ? null : box.getExpirationDate().toString());
                 statement.setObject(9, box.getPackages());
                 statement.setObject(10, box.getNetWeight());
+                statement.setString(11, box.getProductionDate() == null ? null : box.getProductionDate().toString());
                 statement.addBatch();
             }
             statement.executeBatch();
@@ -105,5 +104,18 @@ public class MirrorSnapshotImporter {
             return "SEM ENDEREÇO";
         }
         return address.getOriginal();
+    }
+
+    private String normalizeCode(String value) {
+        if (value == null) {
+            return null;
+        }
+        String text = value.trim();
+        boolean decimal = text.contains(",");
+        String digits = text.replaceAll("\\D", "");
+        if (decimal && digits.endsWith("00")) {
+            digits = digits.substring(0, digits.length() - 2);
+        }
+        return digits;
     }
 }
