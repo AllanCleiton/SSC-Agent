@@ -846,8 +846,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             protected Map<UUID, String> call() throws Exception {
                 List<StockBox> boxes = statusStockCache;
                 if (reloadStock || boxes == null) {
-                    boxes = new ExcelLoaderStockBox(
-                            Path.of("Data", "StockBox.xls")).loadAllBoxes();
+                    boxes = DataMode.isDatabaseMode() ? new SqliteStockBoxReader(new MirrorDatabase(Path.of("Data", "espelho.db"))).loadAllBoxes() : new ExcelLoaderStockBox(Path.of("Data", "StockBox.xls")).loadAllBoxes();
                     statusStockCache = boxes;
                 }
                 return new OrderStatusCalculator(new InterpretationEngine())

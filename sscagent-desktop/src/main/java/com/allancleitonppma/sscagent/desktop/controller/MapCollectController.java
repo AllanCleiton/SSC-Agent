@@ -11,6 +11,7 @@ import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Address
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.MirrorDatabase;
+import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.SqlitePalletReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.SqliteStockUpdater;
 import com.allancleitonppma.sscagent.infrastructure.config.LastVisitedPalletStore;
 import javafx.fxml.FXML;
@@ -156,6 +157,7 @@ public class MapCollectController implements Initializable {
      * regra — sai com o cabeçalho de pedido especial.
      */
     public void showMaps(List<PickingMap> generatedMaps) throws IOException {
+        stockPallets = null;
         this.maps = generatedMaps == null ? new ArrayList<>() : generatedMaps;
         paneMapCollect.getChildren().clear();
         paneAddressMap.getChildren().clear();
@@ -291,8 +293,7 @@ public class MapCollectController implements Initializable {
 
     private List<Pallet> stockPallets() throws IOException {
         if (stockPallets == null) {
-            stockPallets = new ImportPallet(
-                    new ExcelLoaderPallet(PALLET_FILE)).palletLoadAll();
+            stockPallets = new ImportPallet(DataMode.isDatabaseMode() ? new SqlitePalletReader(new MirrorDatabase(Path.of("Data", "espelho.db"))) : new ExcelLoaderPallet(PALLET_FILE)).palletLoadAll();
         }
         return stockPallets;
     }
