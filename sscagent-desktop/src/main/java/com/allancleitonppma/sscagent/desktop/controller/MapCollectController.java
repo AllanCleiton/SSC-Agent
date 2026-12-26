@@ -780,7 +780,13 @@ public class MapCollectController implements Initializable {
                     }
                     updateMessage("Updates: " + updates + "  Falhas: " + failures.size());
                 }
+
+                if (updates > 0) {
+                    DataMode.markStockChanged();
+                }
+
                 return failures;
+
             }
         };
 

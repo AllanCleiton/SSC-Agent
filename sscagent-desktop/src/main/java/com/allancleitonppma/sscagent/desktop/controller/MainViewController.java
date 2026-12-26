@@ -566,6 +566,7 @@ public class MainViewController implements Initializable {
 
                 } else {
                     service.refreshFromExcel();
+                    DataMode.markStockChanged();
                     System.out.println("Espelho atualizado das planilhas.");
                 }
 

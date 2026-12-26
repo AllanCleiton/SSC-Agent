@@ -102,6 +102,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
     private volatile List<StockBox> statusStockCache;
 
+    private volatile long statusCacheVersion = -1;
+
     private final AtomicBoolean generationInProgress = new AtomicBoolean(false);
 
 
@@ -621,7 +623,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         )).toList());
 
         tableViewOrderCharge.setItems(orderDTOS);
-        refreshOrderStatus(DataMode.isDatabaseMode());
+        refreshOrderStatus(false);
     }
 
     @Override
@@ -823,10 +825,14 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         Task<Map<UUID, String>> task = new Task<>() {
             @Override
             protected Map<UUID, String> call() throws Exception {
+                long currentVersion = DataMode.stockVersion();
+
                 List<StockBox> boxes = statusStockCache;
-                if (reloadStock || boxes == null) {
+
+                if (reloadStock || boxes == null || statusCacheVersion != currentVersion) {
                     boxes = DataMode.isDatabaseMode() ? new SqliteStockBoxReader(new MirrorDatabase(Path.of("Data", "espelho.db"))).loadAllBoxes() : new ExcelLoaderStockBox(Path.of("Data", "StockBox.xls")).loadAllBoxes();
                     statusStockCache = boxes;
+                    statusCacheVersion = currentVersion;
                 }
                 return new OrderStatusCalculator(new InterpretationEngine())
                         .calculate(rows, boxes,
