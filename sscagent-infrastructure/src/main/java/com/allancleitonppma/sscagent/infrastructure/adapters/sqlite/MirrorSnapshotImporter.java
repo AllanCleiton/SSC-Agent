@@ -67,8 +67,7 @@ public class MirrorSnapshotImporter {
                 statement.setString(2, pallet.getPalletID());
                 statement.setString(3, pallet.getProductCode());
                 statement.setString(4, pallet.getSankhyaId());
-                statement.setString(5, pallet.getAddress() == null
-                        ? null : pallet.getAddress().getOriginal());
+                statement.setString(5, addressText(pallet.getAddress()));
                 statement.setInt(6, pallet.getExpectedBoxCount());
                 statement.setInt(7, pallet.getDaysToExpire());
                 statement.addBatch();
@@ -88,20 +87,23 @@ public class MirrorSnapshotImporter {
                 statement.setLong(1, snapshotId);
                 statement.setString(2, box.getProductId());
                 statement.setString(3, box.palletId);
-                statement.setString(4, box.getSankhyaId() == null
-                        ? null : String.valueOf(box.getSankhyaId()));
-                statement.setString(5, box.getIntegrationCode() == null
-                        ? null : String.valueOf(box.getIntegrationCode()));
-                statement.setString(6, box.getAddress() == null
-                        ? null : box.getAddress().getOriginal());
+                statement.setString(4, box.getSankhyaId() == null ? null : String.valueOf(box.getSankhyaId()));
+                statement.setString(5, box.getIntegrationCode() == null ? null : String.valueOf(box.getIntegrationCode()));
+                statement.setString(6, addressText(box.getAddress()));
                 statement.setObject(7, box.getDaysToExpire());
-                statement.setString(8, box.getExpirationDate() == null
-                        ? null : box.getExpirationDate().toString());
+                statement.setString(8, box.getExpirationDate() == null ? null : box.getExpirationDate().toString());
                 statement.setObject(9, box.getPackages());
                 statement.setObject(10, box.getNetWeight());
                 statement.addBatch();
             }
             statement.executeBatch();
         }
+    }
+
+    private String addressText(com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Address address) {
+        if (address == null || "XXXXX".equals(address.getZone())) {
+            return "SEM ENDEREÇO";
+        }
+        return address.getOriginal();
     }
 }

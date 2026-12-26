@@ -7,6 +7,7 @@ import com.allancleitonppma.sscagent.application.usecase.*;
 import com.allancleitonppma.sscagent.desktop.alerts.DefaultAlert;
 import com.allancleitonppma.sscagent.desktop.dto.OrderDTO;
 import com.allancleitonppma.sscagent.desktop.util.DataChangeListener;
+import com.allancleitonppma.sscagent.desktop.util.DataMode;
 import com.allancleitonppma.sscagent.domain.model.entities.clientEntities.ClientCondition;
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderIdentity;
 import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderPreview;
@@ -17,6 +18,10 @@ import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPa
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderStockBox;
 import com.allancleitonppma.sscagent.infrastructure.adapters.json.JsonSalesLoadReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.pdf.PdfSalesLoadReader;
+import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.MirrorDatabase;
+import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.MirrorSnapshotImporter;
+import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.SqlitePalletReader;
+import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.SqliteStockBoxReader;
 import com.allancleitonppma.sscagent.infrastructure.config.*;
 import javafx.collections.FXCollections;
 
@@ -140,11 +145,12 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                 List<ClientCondition> conditions =
                         ClientConditionLoader.loadDefault();
 
-                var importPallet = new ImportPallet(
-                        new ExcelLoaderPallet(Path.of("Data", "Pallet.xls")));
+                MirrorDatabase mirror = new MirrorDatabase(
+                        Path.of("Data", "espelho.db"));
 
-                var importStockBox = new ImportStockBox(
-                        new ExcelLoaderStockBox(Path.of("Data", "StockBox.xls")));
+                var importPallet = new ImportPallet(DataMode.isDatabaseMode() ? new SqlitePalletReader(mirror) : new ExcelLoaderPallet(Path.of("Data", "Pallet.xls")));
+
+                var importStockBox = new ImportStockBox(DataMode.isDatabaseMode() ? new SqliteStockBoxReader(mirror) : new ExcelLoaderStockBox(Path.of("Data", "StockBox.xls")));
 
                 var converter = new OrderPreviewConverter(
                         new InterpretationEngine());
@@ -527,6 +533,18 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         tableViewOrderCharge.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         btnConsolidate.setDisable(true);
         refreshOrderStatus(true);
+
+        //--------TEMPORARIO PARA CARREGAR O ESTOQUE NO ESPELHO DO DB
+       /* Thread importThread = new Thread(() -> {
+            try {
+                importSnapshotToMirror();
+                System.out.println("Snapshot importado para o espelho.");
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }, "sscagent-import-mirror");
+        importThread.setDaemon(true);
+        importThread.start();*/
     }
 
 
@@ -874,4 +892,14 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         lbStatusApply.setText("Tabela limpa!");
     }
 
+
+    private void importSnapshotToMirror() throws IOException {
+        var palletReader = new ExcelLoaderPallet(Path.of("Data", "Pallet.xls"));
+        var boxReader = new ExcelLoaderStockBox(Path.of("Data", "StockBox.xls"));
+        MirrorDatabase mirror = new MirrorDatabase(Path.of("Data", "espelho.db"));
+        new MirrorSnapshotImporter(mirror).importSnapshot(
+                palletReader.palletLoadAll(),
+                boxReader.loadAllBoxes(),
+                "Planilhas Data");
+    }
 }

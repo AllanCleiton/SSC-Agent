@@ -307,7 +307,7 @@ public class MainViewController implements Initializable {
 
     public void initializeNodes() throws IOException {
         comboBoxDataMode.getItems().add("Arquivo");
-        comboBoxDataMode.getItems().add("Banco de Dados");
+        comboBoxDataMode.getItems().add("Banco de dados");
         comboBoxDataMode.getSelectionModel().selectFirst();
         //CARREGANDO O CONTEUDO DA ABA ORDEM DE CARGA
         loadOrderChargeView(comboBoxDataMode.getValue());
@@ -320,7 +320,7 @@ public class MainViewController implements Initializable {
                     System.out.println("Valor anterior: " + oldValue);
                     System.out.println("Novo valor: " + newValue);
                     try {
-                        DataMode.setDatabaseMode("Banco De dados".equals(newValue));
+                        DataMode.setDatabaseMode("Banco de dados".equals(newValue));
                         //CARREGANDO O CONTEUDO DA ABA ORDEM DE CARGA
                         loadOrderChargeView(newValue);
                     } catch (IOException e) {
@@ -364,7 +364,7 @@ public class MainViewController implements Initializable {
         String path = "/gui/OrderChargeFileView.fxml";
         switch (mode) {
 
-            case "Arquivo", "Banco e Dados" -> path = (
+            case "Arquivo", "Banco de dados" -> path = (
                     "/gui/OrderChargeFile.fxml"
             );
 
