@@ -621,7 +621,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         )).toList());
 
         tableViewOrderCharge.setItems(orderDTOS);
-        refreshOrderStatus(false);
+        refreshOrderStatus(DataMode.isDatabaseMode());
     }
 
     @Override
@@ -875,5 +875,5 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         upDateTableVew();
         lbStatusApply.setText("Tabela limpa!");
     }
-    
+
 }

@@ -30,8 +30,9 @@ public class SqlitePalletReader implements PalletReader {
 
     @Override
     public Pallet palletLoad(String id) throws IOException {
-        List<Pallet> pallets = query(
-                "WHERE p.pallet_id = ?", id);
+        String normalized = id == null ? null : id.replaceAll("\\D", "");
+        List<Pallet> pallets = query("WHERE p.pallet_id = ?", normalized);
+
         return pallets.isEmpty() ? null : pallets.getFirst();
     }
 

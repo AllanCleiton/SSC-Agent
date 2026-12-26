@@ -27,6 +27,14 @@ public class MirrorSnapshotImporter {
                 long snapshotId = insertSnapshot(connection, source);
                 insertPallets(connection, snapshotId, pallets);
                 insertBoxes(connection, snapshotId, boxes);
+
+                //limpa o banco de dados:
+                try (Statement statement = connection.createStatement()) {
+                    statement.executeUpdate("DELETE FROM allocation_line");
+                    statement.executeUpdate("DELETE FROM used_box");
+                    statement.executeUpdate("DELETE FROM picking_run");
+                }
+
                 connection.commit();
                 return snapshotId;
             } catch (SQLException e) {

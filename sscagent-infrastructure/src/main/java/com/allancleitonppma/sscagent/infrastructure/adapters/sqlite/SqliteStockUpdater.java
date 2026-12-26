@@ -35,14 +35,13 @@ public class SqliteStockUpdater implements StockUpdate {
                 long runId = insertRun(connection);
                 if (byPallets) {
                     for (Pallet pallet : map.getPallets()) {
-                        boolean partial = map.getPalletToRemoveBoxes() != null
-                                && sameId(map.getPalletToRemoveBoxes()
-                                .getPalletID(), pallet.getPalletID());
-                        int removed = partial
-                                ? valueOrZero(map.getQuantityToRemove())
-                                : pallet.getExpectedBoxCount();
-                        insertAllocation(connection, runId,
-                                pallet.getPalletID(), removed, partial);
+                        boolean partial = map.getPalletToRemoveBoxes() != null && sameId(map.getPalletToRemoveBoxes().getPalletID(), pallet.getPalletID());
+
+                        int removed = partial ? valueOrZero(map.getQuantityToRemove()) : pallet.getExpectedBoxCount();
+
+                        insertAllocation(connection, runId, pallet.getPalletID(), removed, partial);
+
+                        markBoxesUsedFromPallet(connection, runId,  pallet.getPalletID(), removed);
                     }
                 }
                 if (byBoxes) {
@@ -58,6 +57,24 @@ public class SqliteStockUpdater implements StockUpdate {
         } catch (SQLException e) {
             throw new IOException("Erro ao baixar no espelho: "
                     + e.getMessage(), e);
+        }
+    }
+
+    private void markBoxesUsedFromPallet(Connection connection, long runId, String palletId, int removed) throws SQLException {
+        String sql = """
+            INSERT OR IGNORE INTO used_box (box_id, pallet_id, run_id, used_at)
+            SELECT box_id, pallet_id, ?, datetime('now') FROM box
+            WHERE pallet_id = ?
+              AND snapshot_id = (SELECT MAX(id) FROM snapshot)
+              AND box_id NOT IN (SELECT box_id FROM used_box)
+            ORDER BY days_to_expire ASC
+            LIMIT ?
+            """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, runId);
+            statement.setString(2, palletId);
+            statement.setInt(3, removed);
+            statement.executeUpdate();
         }
     }
 
