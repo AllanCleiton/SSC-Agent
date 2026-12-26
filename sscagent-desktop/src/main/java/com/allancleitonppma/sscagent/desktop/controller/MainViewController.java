@@ -2,6 +2,7 @@ package com.allancleitonppma.sscagent.desktop.controller;
 
 import com.allancleitonppma.sscagent.desktop.enums.ResizeDirection;
 import com.allancleitonppma.sscagent.desktop.util.DataMode;
+import com.allancleitonppma.sscagent.desktop.util.MirrorRefreshService;
 import com.allancleitonppma.sscagent.infrastructure.config.LastVisitedPalletStore;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -42,9 +43,12 @@ public class MainViewController implements Initializable {
 
     @FXML
     private Tab tabPickingConfig;
-    @FXML
 
+    @FXML
     private Tab tabCollectionProfiles;
+
+    @FXML
+    private Button btnRefreshDb;
 
     private CollectionProfilesController collectionProfilesController;
 
@@ -320,7 +324,10 @@ public class MainViewController implements Initializable {
                     System.out.println("Valor anterior: " + oldValue);
                     System.out.println("Novo valor: " + newValue);
                     try {
-                        DataMode.setDatabaseMode("Banco de dados".equals(newValue));
+                        boolean banco = "Banco de dados".equals(newValue);
+                        DataMode.setDatabaseMode(banco);
+                        btnRefreshDb.setVisible(banco);
+                        btnRefreshDb.setManaged(banco);
                         //CARREGANDO O CONTEUDO DA ABA ORDEM DE CARGA
                         loadOrderChargeView(newValue);
                     } catch (IOException e) {
@@ -536,5 +543,40 @@ public class MainViewController implements Initializable {
             tabCollectionProfiles.setContent(loader.load());
             collectionProfilesController = loader.getController();
         }
+    }
+
+
+    /**
+     * Refresh forçado do espelho: sem banco da empresa conectado,
+     * importa das planilhas; com banco conectado, sincroniza dele.
+     * Roda em segundo plano para não travar a tela.
+     */
+    @FXML
+    public void onRefreshDbAction() {
+        btnRefreshDb.setDisable(true);
+        Thread thread = new Thread(() -> {
+            try {
+                MirrorRefreshService service = new MirrorRefreshService();
+                if (service.isDatabaseConnected()) {
+
+                    // TODO: sincronizar do banco da empresa (posição de palete e caixas)
+
+
+                    System.out.println("Banco conectado: sincronização ainda não implementada.");
+
+                } else {
+                    service.refreshFromExcel();
+                    System.out.println("Espelho atualizado das planilhas.");
+                }
+
+
+            } catch (IOException e) {
+                e.printStackTrace();
+            } finally {
+                javafx.application.Platform.runLater(() -> btnRefreshDb.setDisable(false));
+            }
+        }, "sscagent-refresh-db");
+        thread.setDaemon(true);
+        thread.start();
     }
 }

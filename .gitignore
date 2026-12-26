@@ -32,8 +32,18 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
+
 ### VS Code ###
 .vscode/
 
 ### Mac OS ###
 .DS_Store
+
+### PLANEJAMENTO P/ PROXIMA VERSAO ###
+/planejamento
+.SSCAgent.bat
+.compilar.txt
+
+
+### BANCO LOCAL ###
+*.db

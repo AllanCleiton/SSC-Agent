@@ -171,16 +171,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                     updateMessage("Gerando mapa... " + done + " de " + total);
                 });
 
-                /*--------------------------------------------------------------------------------
-                System.out.println("Modo banco: " + DataMode.isDatabaseMode());
-                System.out.println("Caixas do primeiro produto: "
-                        + importStockBox.StockBoxLoadAll(
-                        interpretedOrders.get(0).getProduct()).size()
-                        + " produto=" + interpretedOrders.get(0).getProduct());
-
-                //---------------------------------------------------------------------------------*/
-
-                // Geração propriamente dita.
+                // CHAMADA DA GERAÇÃO DOS MAPAS
                 generateCollectionMap.toGenerate(interpretedOrders);
 
                 Map<String, String> lastPallets = new HashMap<>();
@@ -539,17 +530,6 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         btnConsolidate.setDisable(true);
         refreshOrderStatus(true);
 
-        //--------TEMPORARIO PARA CARREGAR O ESTOQUE NO ESPELHO DO DB
-        /*Thread importThread = new Thread(() -> {
-            try {
-                importSnapshotToMirror();
-                System.out.println("Snapshot importado para o espelho.");
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }, "sscagent-import-mirror");
-        importThread.setDaemon(true);
-        importThread.start();*/
     }
 
 
@@ -895,15 +875,5 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         upDateTableVew();
         lbStatusApply.setText("Tabela limpa!");
     }
-
-
-    private void importSnapshotToMirror() throws IOException {
-        var palletReader = new ExcelLoaderPallet(Path.of("Data", "Pallet.xls"));
-        var boxReader = new ExcelLoaderStockBox(Path.of("Data", "StockBox.xls"));
-        MirrorDatabase mirror = new MirrorDatabase(Path.of("Data", "espelho.db"));
-        new MirrorSnapshotImporter(mirror).importSnapshot(
-                palletReader.palletLoadAll(),
-                boxReader.loadAllBoxes(),
-                "Planilhas Data");
-    }
+    
 }
