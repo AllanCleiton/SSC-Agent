@@ -736,7 +736,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             cell.setOnContextMenuRequested(event -> {
 
-                if (cell.isEmpty()) {
+                if (cell.isEmpty() || cell.getIndex() < 0 || cell.getIndex() >= tableViewOrderCharge.getItems().size()) {
                     return;
                 }
 
@@ -777,7 +777,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             cell.setOnContextMenuRequested(event -> {
 
-                if (cell.isEmpty()) {
+                if (cell.isEmpty() || cell.getIndex() < 0 || cell.getIndex() >= tableViewOrderCharge.getItems().size()) {
                     return;
                 }
 

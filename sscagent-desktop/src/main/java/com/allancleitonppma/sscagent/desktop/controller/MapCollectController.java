@@ -20,10 +20,7 @@ import javafx.fxml.Initializable;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.*;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelStockUpdater;
 import javafx.concurrent.Task;
@@ -393,19 +390,17 @@ public class MapCollectController implements Initializable {
         }
     }
 
-    private VBox streetBlock(PickingMap map, String product,
-                             Set<String> originalIds,
-                             Set<String> originalBoxPositions,
-                             boolean boxMap,
-                             List<Pallet> streetPallets) {
-        ParsedAddress streetAddress =
-                parseAddress(streetPallets.get(0).getAddress());
-        Label header = new Label("CAMARA " + pad(streetAddress.zone())
-                + "  RUA " + pad(streetAddress.street()));
+    private VBox streetBlock(PickingMap map, String product, Set<String> originalIds, Set<String> originalBoxPositions, boolean boxMap, List<Pallet> streetPallets) {
+        ParsedAddress streetAddress = parseAddress(streetPallets.get(0).getAddress());
+
+        Label header = new Label("CAMARA " + pad(streetAddress.zone()) + "  RUA " + pad(streetAddress.street()));
+
         header.getStyleClass().add("matrix-header");
 
         Map<String, Pallet> byPosition = new HashMap<>();
+
         int maxLevel = 7;
+
         for (Pallet pallet : streetPallets) {
             ParsedAddress address = parseAddress(pallet.getAddress());
             if (address == null) {
@@ -417,20 +412,21 @@ public class MapCollectController implements Initializable {
 
         GridPane grid = new GridPane();
         grid.getStyleClass().add("matrix-grid");
-        grid.setHgap(4);
-        grid.setVgap(4);
+        grid.setHgap(6);
+        grid.setVgap(6);
+
         // Grade centralizada com teto de largura: em janela menor
         // as colunas acompanham o painel; maximizada, param de
         // esticar em vez de virar células gigantes com o conteúdo
         // encostado na esquerda. Colunas mais estreitas e altura
         // mínima maior deixam cada posição mais quadrada.
         grid.setAlignment(javafx.geometry.Pos.CENTER);
-        grid.setMaxWidth(603);
+        grid.setMaxWidth(450);
         for (int col = 0; col < 3; col++) {
             ColumnConstraints column = new ColumnConstraints();
             column.setMinWidth(105);
-            column.setPrefWidth(175);
-            column.setMaxWidth(195);
+            column.setPrefWidth(140);
+            column.setMaxWidth(150);
             column.setHgrow(Priority.ALWAYS);
             column.setFillWidth(true);
             grid.getColumnConstraints().add(column);
@@ -450,12 +446,12 @@ public class MapCollectController implements Initializable {
             }
         }
 
-        header.setMaxWidth(603);
-        header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        header.setMaxWidth(450);
+        header.setAlignment(javafx.geometry.Pos.CENTER);
         VBox block = new VBox(4, header, grid);
         block.setAlignment(javafx.geometry.Pos.TOP_CENTER);
         block.setFillWidth(true);
-        block.setMaxWidth(603);
+        block.setMaxWidth(450);
         block.setPadding(new Insets(4, 0, 10, 0));
         return block;
     }
@@ -465,7 +461,7 @@ public class MapCollectController implements Initializable {
         button.setDisable(true);
         button.getStyleClass().addAll("stock-position", "empty-position");
         button.setMaxSize(145, Double.MAX_VALUE);
-        button.setMinHeight(108);
+        button.setMinHeight(84);
         button.setPrefHeight(108);
         GridPane.setFillWidth(button, true);
         GridPane.setHgrow(button, Priority.ALWAYS);
@@ -474,44 +470,39 @@ public class MapCollectController implements Initializable {
         return button;
     }
 
-    private Node positionCell(PickingMap map, String product,
-                              Set<String> originalIds,
-                              Set<String> originalBoxPositions,
-                              boolean boxMap, Pallet pallet,
-                              String position) {
-        boolean sameProduct =
-                product.equals(normalizeCode(pallet.getProductCode()));
+    private Node positionCell(PickingMap map, String product, Set<String> originalIds, Set<String> originalBoxPositions, boolean boxMap, Pallet pallet, String position) {
+
+        boolean sameProduct = product.equals(normalizeCode(pallet.getProductCode()));
+
         ParsedAddress address = parseAddress(pallet.getAddress());
-        boolean original = pallet.getPalletID() != null
-                && originalIds.contains(pallet.getPalletID().trim());
-        if (boxMap && address != null
-                && originalBoxPositions.contains(address.positionKey())) {
+
+        boolean original = pallet.getPalletID() != null && originalIds.contains(pallet.getPalletID().trim());
+
+        if (boxMap && address != null && originalBoxPositions.contains(address.positionKey())) {
             original = true;
         }
-        boolean inMap = map.getPallets().stream().anyMatch(candidate ->
-                candidate != null && pallet.getPalletID() != null
-                        && pallet.getPalletID().trim()
-                        .equals(String.valueOf(candidate.getPalletID()).trim()));
-        boolean partialOriginal = map.getPalletToRemoveBoxes() != null
-                && pallet.getPalletID() != null
-                && pallet.getPalletID().trim().equals(
-                String.valueOf(
-                                map.getPalletToRemoveBoxes().getPalletID())
-                        .trim());
-        int total = pallet.getExpectedBoxCount();
-        int initialQuantity = partialOriginal
-                && map.getQuantityToRemove() != null
-                ? map.getQuantityToRemove() : total;
 
-        Label title = new Label(position + "  "
-                + normalizeCode(pallet.getProductCode()));
+        boolean inMap = map.getPallets().stream().anyMatch(candidate ->
+                candidate != null && pallet.getPalletID() != null && pallet.getPalletID().trim().equals(String.valueOf(candidate.getPalletID()).trim())
+        );
+
+        boolean partialOriginal = map.getPalletToRemoveBoxes() != null && pallet.getPalletID() != null && pallet.getPalletID().trim().equals(
+                        String.valueOf(map.getPalletToRemoveBoxes().getPalletID()).trim()
+                );
+
+        int total = pallet.getExpectedBoxCount();
+        int initialQuantity = partialOriginal && map.getQuantityToRemove() != null ? map.getQuantityToRemove() : total;
+
+        Label title = new Label(position + "  " + normalizeCode(pallet.getProductCode()));
+
         title.getStyleClass().add("position-title");
-        Label boxes = new Label(total + "cx  "
-                + pallet.getDaysToExpire() + "d");
-        Label palletLabel = new Label("palete "
-                + String.valueOf(pallet.getPalletID()).trim());
-        TextField quantityField = new TextField(
-                String.valueOf(initialQuantity));
+
+        Label boxes = new Label(total + "cx  " + pallet.getDaysToExpire() + "d");
+
+        Label palletLabel = new Label("palete " + String.valueOf(pallet.getPalletID()).trim());
+
+        TextField quantityField = new TextField(String.valueOf(initialQuantity));
+
         quantityField.getStyleClass().add("quantity-field");
         quantityField.setPrefWidth(72);
         quantityField.setMaxWidth(90);
@@ -520,9 +511,9 @@ public class MapCollectController implements Initializable {
         title.setMaxWidth(Double.MAX_VALUE);
         boxes.setMaxWidth(Double.MAX_VALUE);
         palletLabel.setMaxWidth(Double.MAX_VALUE);
-        VBox content = new VBox(1, title, boxes, palletLabel, quantityField);
-        content.setFillWidth(true);
-        content.setMaxWidth(Double.MAX_VALUE);
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+        VBox content = new VBox(1, title, boxes, palletLabel, spacer, quantityField);
         ToggleButton button = new ToggleButton();
         button.setGraphic(content);
         button.getStyleClass().add("stock-position");
@@ -535,8 +526,8 @@ public class MapCollectController implements Initializable {
         GridPane.setVgrow(button, Priority.ALWAYS);
         button.setSelected(inMap && sameProduct && !boxMap);
 
-        PositionCell cell = new PositionCell(pallet, button, quantityField,
-                original, sameProduct, total, address);
+        PositionCell cell = new PositionCell(pallet, button, quantityField, original, sameProduct, total, address);
+
         cells.add(cell);
 
         if (!sameProduct) {
