@@ -1,0 +1,9 @@
+{
+  "chambers": [
+    {
+      "code": "CAM03",
+      "name": "Câmara 03",
+      "streetCount": 20
+    }
+  ]
+}

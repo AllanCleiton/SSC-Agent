@@ -1,0 +1,91 @@
+.position-cell {
+    -fx-min-width: 64;
+    -fx-min-height: 44;
+    -fx-padding: 3 5 3 5;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+}
+
+.position-empty {
+    -fx-background-color: #1c2128;
+    -fx-border-color: #30363d;
+}
+
+.position-occupied {
+    -fx-background-color: #21344d;
+    -fx-border-color: #3b5bdb;
+}
+
+.position-conflict {
+    -fx-background-color: #4d2121;
+    -fx-border-color: #e03131;
+}
+
+.position-code {
+    -fx-text-fill: #8b949e;
+    -fx-font-size: 10px;
+}
+
+.position-product {
+    -fx-text-fill: #e8edf2;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.position-detail {
+    -fx-text-fill: #aab4c0;
+    -fx-font-size: 10px;
+}
+
+
+.street-view {
+    -fx-padding: 6;
+    -fx-background-color: #161b22;
+    -fx-background-radius: 6;
+    -fx-border-color: #30363d;
+    -fx-border-radius: 6;
+}
+
+.street-title {
+    -fx-text-fill: #e8edf2;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.street-depth,
+.street-level {
+    -fx-text-fill: #8b949e;
+    -fx-font-size: 10px;
+    -fx-alignment: center;
+}
+
+
+.readdressing-root {
+    -fx-background-color: #0d1117;
+}
+
+.readdressing-toolbar {
+    -fx-padding: 8;
+    -fx-alignment: center-left;
+}
+
+.readdressing-title {
+    -fx-text-fill: #e8edf2;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.readdressing-status {
+    -fx-text-fill: #8b949e;
+}
+
+.readdressing-warning {
+    -fx-text-fill: #ffa94d;
+    -fx-padding: 6 8 6 8;
+}
+
+.readdressing-streets {
+    -fx-padding: 8;
+    -fx-background-color: #0d1117;
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<fx:root type="javafx.scene.layout.VBox"
+         xmlns:fx="http://javafx.com/fxml/1"
+         styleClass="street-view"
+         spacing="4">
+    <Label fx:id="streetLabel" styleClass="street-title"/>
+    <GridPane fx:id="grid" hgap="3" vgap="3"/>
+</fx:root>

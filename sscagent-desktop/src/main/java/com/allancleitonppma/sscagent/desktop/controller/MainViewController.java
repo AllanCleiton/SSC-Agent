@@ -50,6 +50,9 @@ public class MainViewController implements Initializable {
     @FXML
     private Button btnRefreshDb;
 
+    @FXML
+    private Tab tabReaddressing;
+
     private CollectionProfilesController collectionProfilesController;
 
     private PickingConfigController pickingConfigController;
@@ -579,5 +582,19 @@ public class MainViewController implements Initializable {
         }, "sscagent-refresh-db");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    @FXML
+    public void onSelectReaddressing() throws IOException {
+
+        if (tabReaddressing.getContent() == null) {
+
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/gui/readdressing/ReaddressingView.fxml"));
+
+            tabReaddressing.setContent(loader.load());
+
+        }
+
     }
 }

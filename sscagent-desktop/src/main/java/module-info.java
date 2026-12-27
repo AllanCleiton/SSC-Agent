@@ -23,4 +23,7 @@ module sscagent.desktop {
     opens com.allancleitonppma.sscagent.desktop.controller
             to javafx.fxml;
 
+    opens com.allancleitonppma.sscagent.desktop.readdressing
+
+            to javafx.fxml;
 }

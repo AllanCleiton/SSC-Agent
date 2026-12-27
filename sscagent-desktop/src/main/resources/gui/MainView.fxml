@@ -98,6 +98,10 @@
                  text="Perfis de coleta"
                  onSelectionChanged="#onSelectCollectionProfiles"/>
 
+            <Tab fx:id="tabReaddressing"
+                 text="Reendereçamento"
+                 onSelectionChanged="#onSelectReaddressing"/>
+
         </TabPane>
     </center>
 

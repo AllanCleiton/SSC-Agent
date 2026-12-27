@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+
+<fx:root type="javafx.scene.layout.VBox"
+         xmlns:fx="http://javafx.com/fxml/1"
+         styleClass="position-cell"
+         spacing="1">
+    <Label fx:id="positionLabel" styleClass="position-code"/>
+    <Label fx:id="productLabel" styleClass="position-product"/>
+    <Label fx:id="detailLabel" styleClass="position-detail"/>
+</fx:root>

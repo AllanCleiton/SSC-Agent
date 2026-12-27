@@ -9,4 +9,5 @@ module sscagent.domain {
     exports com.allancleitonppma.sscagent.domain.model.entities.clientEntities;
     exports com.allancleitonppma.sscagent.domain.model.enums;
     exports com.allancleitonppma.sscagent.domain.model.serviceInterfaces;
+    exports com.allancleitonppma.sscagent.domain.model.warehouse;
 }
