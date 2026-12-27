@@ -19,7 +19,7 @@ import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderSt
 import com.allancleitonppma.sscagent.infrastructure.adapters.json.JsonSalesLoadReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.pdf.PdfSalesLoadReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.MirrorDatabase;
-import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.MirrorSnapshotImporter;
+
 import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.SqlitePalletReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.SqliteStockBoxReader;
 import com.allancleitonppma.sscagent.infrastructure.config.*;
@@ -635,7 +635,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         OrderDTO orderSelect = tableViewOrderCharge.getSelectionModel().getSelectedItem();
 
         if (orderSelect != null) {
-                    //System.out.println("Indice"+tableViewOrderCharge.getSelectionModel().getSelectedIndex());
+            //System.out.println("Indice"+tableViewOrderCharge.getSelectionModel().getSelectedIndex());
             txtNewCode.setText(orderSelect.getProduct());
             txtNewOrder.setText(orderSelect.getOrder());
             actualLineSelected = tableViewOrderCharge.getSelectionModel().getSelectedIndex();
@@ -673,20 +673,16 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
     private void editCondition(OrderDTO order) {
 
-        TextInputDialog dialog =
-                new TextInputDialog(order.getCondition());
+        TextInputDialog dialog = new TextInputDialog(order.getCondition());
 
         dialog.setTitle("Editar condição");
 
-        dialog.setHeaderText(
-                "Alterar condição do produto "
-                        + order.getProduct()
-        );
+        dialog.setHeaderText("Alterar condição do produto " + order.getProduct());
 
         dialog.setContentText("Condição:");
 
-        Optional<String> result =
-                dialog.showAndWait();
+        Optional<String> result = dialog.showAndWait();
+
 
         result.ifPresent(newCondition -> {
 
@@ -721,18 +717,15 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                     new TableCell<>() {
 
                         @Override
-                        protected void updateItem(
-                                String item,
-                                boolean empty
-                        ) {
+                        protected void updateItem(String item, boolean empty) {
                             super.updateItem(item, empty);
-
                             if (empty) {
                                 setText(null);
                             } else {
                                 setText(item);
                             }
                         }
+
                     };
 
             cell.setOnContextMenuRequested(event -> {
@@ -741,10 +734,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                     return;
                 }
 
-                OrderDTO orderSelect =
-                        tableViewOrderCharge
-                                .getItems()
-                                .get(cell.getIndex());
+                OrderDTO orderSelect = tableViewOrderCharge.getItems().get(cell.getIndex());
 
                 editCondition(orderSelect);
             });
@@ -782,10 +772,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                     return;
                 }
 
-                OrderDTO orderSelect =
-                        tableViewOrderCharge
-                                .getItems()
-                                .get(cell.getIndex());
+                OrderDTO orderSelect = tableViewOrderCharge.getItems().get(cell.getIndex());
 
                 orders.stream()
                         .filter(orderPreview ->
@@ -795,8 +782,8 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                                 )
                         )
                         .findFirst()
-                        .ifPresent(orderPreview ->
-                                orderPreview.setInstruction("null")
+                        .ifPresent(
+                                orderPreview -> orderPreview.setInstruction("null")
                         );
 
                 upDateTableVew();
@@ -820,6 +807,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
         for (OrderDTO dto : tableViewOrderCharge.getItems()) {
             dto.setStatus("calculando...");
         }
+
         tableViewOrderCharge.refresh();
 
         Task<Map<UUID, String>> task = new Task<>() {
@@ -831,39 +819,46 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
                 if (reloadStock || boxes == null || statusCacheVersion != currentVersion) {
                     boxes = DataMode.isDatabaseMode() ? new SqliteStockBoxReader(new MirrorDatabase(Path.of("Data", "espelho.db"))).loadAllBoxes() : new ExcelLoaderStockBox(Path.of("Data", "StockBox.xls")).loadAllBoxes();
+
                     statusStockCache = boxes;
+
                     statusCacheVersion = currentVersion;
                 }
-                return new OrderStatusCalculator(new InterpretationEngine())
-                        .calculate(rows, boxes,
-                                PickingConfigLoader.loadDefault());
+
+                return new OrderStatusCalculator(new InterpretationEngine()).calculate(rows, boxes, PickingConfigLoader.loadDefault());
             }
         };
+
 
         task.setOnSucceeded(event -> {
             if (generation != statusGeneration.get()) {
                 return;
             }
+
             Map<UUID, String> statusById = task.getValue();
+
             for (OrderDTO dto : tableViewOrderCharge.getItems()) {
-                dto.setStatus(statusById.getOrDefault(
-                        dto.getId(), "status indisponível"));
+                dto.setStatus(statusById.getOrDefault(dto.getId(), "status indisponível"));
             }
+
             tableViewOrderCharge.refresh();
         });
+
 
         task.setOnFailed(event -> {
             if (generation != statusGeneration.get()) {
                 return;
             }
+
             Throwable error = task.getException();
+
             for (OrderDTO dto : tableViewOrderCharge.getItems()) {
                 dto.setStatus("status indisponível");
             }
+
             tableViewOrderCharge.refresh();
-            lbStatusApply.setText("Erro ao calcular status: "
-                    + (error == null ? "erro desconhecido"
-                    : error.getMessage()));
+
+            lbStatusApply.setText("Erro ao calcular status: " + (error == null ? "erro desconhecido" : error.getMessage()));
         });
 
         Thread thread = new Thread(task, "sscagent-order-status");
