@@ -1,9 +1,11 @@
 {
-  "chambers": [
-    {
-      "code": "CAM03",
-      "name": "Câmara 03",
-      "streetCount": 20
-    }
-  ]
+  "chambers" : [ {
+    "code" : "CAM03",
+    "name" : "Câmara 03",
+    "streetCount" : 20
+  }, {
+    "code" : "CAM02",
+    "name" : "Câmara 02",
+    "streetCount" : 20
+  } ]
 }

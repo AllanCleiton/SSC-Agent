@@ -23,7 +23,7 @@ public class ReaddressingSession {
 
     private final ChamberView view;
     private final Map<ChamberView.PositionKey, List<Pallet>> positions;
-    private final Deque<List<ReaddressingMove>> history = new ArrayDeque<>();
+    private final Deque<Map<ChamberView.PositionKey, List<Pallet>>> history = new ArrayDeque<>();
     private final List<String> plannedOrder = new ArrayList<>();
 
 
@@ -64,11 +64,10 @@ public class ReaddressingSession {
             moves.add(moveOf(target.get(0), to, from));
         }
 
+        history.push(snapshotPositions());
         positions.put(from, new ArrayList<>(target));
         positions.put(to, new ArrayList<>(origin));
-        history.push(moves);
 
-        history.push(moves);
         for (ReaddressingMove move : moves) {
             if (!plannedOrder.contains(move.palletId())) {
                 plannedOrder.add(move.palletId());
@@ -84,18 +83,22 @@ public class ReaddressingSession {
         if (history.isEmpty()) {
             return false;
         }
-        List<ReaddressingMove> moves = history.pop();
-        for (ReaddressingMove move : moves) {
-            ChamberView.PositionKey current = keyOf(move.toAddress());
-            ChamberView.PositionKey back = keyOf(move.fromAddress());
-            List<Pallet> pallets = new ArrayList<>(palletsAt(current));
-            positions.put(back, pallets);
-            positions.put(current, new ArrayList<>());
-        }
-
+        Map<ChamberView.PositionKey, List<Pallet>> snapshot =
+                history.pop();
+        positions.clear();
+        snapshot.forEach((key, pallets) ->
+                positions.put(key, new ArrayList<>(pallets)));
         prunePlannedOrder();
         return true;
+    }
 
+    private Map<ChamberView.PositionKey, List<Pallet>>
+    snapshotPositions() {
+        Map<ChamberView.PositionKey, List<Pallet>> snapshot =
+                new HashMap<>();
+        positions.forEach((key, pallets) ->
+                snapshot.put(key, new ArrayList<>(pallets)));
+        return snapshot;
     }
 
     public void clear() {
