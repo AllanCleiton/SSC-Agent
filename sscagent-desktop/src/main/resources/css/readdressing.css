@@ -163,3 +163,15 @@
     -fx-text-fill: #e8edf2;
     -fx-border-color: transparent;
 }
+
+.config-button {
+    -fx-min-width: 130;
+    -fx-pref-width: 130;
+    -fx-background-color: #21344d;
+    -fx-text-fill: #e8edf2;
+    -fx-background-radius: 4;
+}
+
+.config-button:hover {
+    -fx-background-color: #2a4365;
+}

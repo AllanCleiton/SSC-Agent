@@ -37,17 +37,24 @@
             <VBox spacing="8">
                 <Label text="Pesos de acesso" styleClass="readdressing-title"/>
                 <GridPane fx:id="weightsGrid" hgap="6" vgap="6"/>
-                <HBox spacing="8">
-                    <Button text="+ Nível" onAction="#onAddLevelAction"/>
-                    <Button text="- Nível" onAction="#onRemoveLevelAction"/>
-                </HBox>
-                <HBox spacing="8">
+                <GridPane hgap="8" vgap="8">
+                    <Button text="+ Nível" onAction="#onAddLevelAction"
+                            styleClass="config-button"
+                            GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                    <Button text="- Nível" onAction="#onRemoveLevelAction"
+                            styleClass="config-button"
+                            GridPane.columnIndex="1" GridPane.rowIndex="0"/>
                     <Button text="+ Profundidade"
-                            onAction="#onAddDepthAction"/>
+                            onAction="#onAddDepthAction"
+                            styleClass="config-button"
+                            GridPane.columnIndex="0" GridPane.rowIndex="1"/>
                     <Button text="- Profundidade"
-                            onAction="#onRemoveDepthAction"/>
-                </HBox>
-                <Label text="Menor peso = mais fácil de acessar" styleClass="readdressing-status"/>
+                            onAction="#onRemoveDepthAction"
+                            styleClass="config-button"
+                            GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                </GridPane>
+                <Label text="Menor peso = mais fácil de acessar"
+                       styleClass="readdressing-status"/>
             </VBox>
         </HBox>
     </center>

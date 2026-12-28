@@ -206,6 +206,8 @@ public class AddressConfigController {
                 .max().orElse(0) + 1;
         levels.add(0, next);
         buildWeightsGrid(currentWeights());
+
+        resizeWindow();
     }
 
     @FXML
@@ -213,6 +215,7 @@ public class AddressConfigController {
         if (levels.size() > 1) {
             levels.remove(0);
             buildWeightsGrid(currentWeights());
+            resizeWindow();
         }
     }
 
@@ -222,7 +225,9 @@ public class AddressConfigController {
         if (next <= 'Z') {
             depths.add(String.valueOf(next));
             buildWeightsGrid(currentWeights());
+            resizeWindow();
         }
+
     }
 
     @FXML
@@ -230,6 +235,15 @@ public class AddressConfigController {
         if (depths.size() > 1) {
             depths.remove(depths.size() - 1);
             buildWeightsGrid(currentWeights());
+            resizeWindow();
         }
+
+    }
+
+    private void resizeWindow() {
+        javafx.application.Platform.runLater(() -> {
+            Stage stage = (Stage) chambersTable.getScene().getWindow();
+            stage.sizeToScene();
+        });
     }
 }

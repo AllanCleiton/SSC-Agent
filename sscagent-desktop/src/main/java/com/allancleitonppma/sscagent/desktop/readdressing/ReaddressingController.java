@@ -282,6 +282,9 @@ public class ReaddressingController {
             dialog.initModality(javafx.stage.Modality.APPLICATION_MODAL);
             dialog.setScene(new javafx.scene.Scene(loader.load()));
             dialog.showAndWait();
+            dialog.setResizable(true);
+            dialog.setMinWidth(720);
+            dialog.setMinHeight(520);
             AddressConfigController config = loader.getController();
             if (config.saved()) {
                 reload();
