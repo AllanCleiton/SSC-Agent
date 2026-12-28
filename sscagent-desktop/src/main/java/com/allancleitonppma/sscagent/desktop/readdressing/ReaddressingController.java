@@ -1,6 +1,7 @@
 package com.allancleitonppma.sscagent.desktop.readdressing;
 
 import com.allancleitonppma.sscagent.application.model.ChamberView;
+import com.allancleitonppma.sscagent.application.model.ReaddressingSession;
 import com.allancleitonppma.sscagent.application.ports.PalletReader;
 import com.allancleitonppma.sscagent.application.usecase.LoadChamberView;
 import com.allancleitonppma.sscagent.desktop.util.DataMode;
@@ -18,7 +19,10 @@ import javafx.scene.control.TabPane;
 import javafx.scene.layout.FlowPane;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Tela de reendereçamento: uma aba por câmara, ruas em
@@ -36,6 +40,8 @@ public class ReaddressingController {
     @FXML
     private Label warningLabel;
 
+    private final Map<Tab, ReaddressingSession> sessions = new HashMap<>();
+
     @FXML
     public void initialize() {
         reload();
@@ -45,6 +51,8 @@ public class ReaddressingController {
     public void onReloadAction() {
         reload();
     }
+
+    private final Map<ReaddressingSession, List<StreetView>> streetsBySession = new HashMap<>();
 
     private void reload() {
         statusLabel.setText("Carregando posições...");
@@ -92,24 +100,14 @@ public class ReaddressingController {
 
     private void show(List<ChamberView> views) {
         chamberTabs.getTabs().clear();
+        sessions.clear();
 
         for (ChamberView view : views) {
-            FlowPane streets = new FlowPane();
-            streets.setHgap(8);
-            streets.setVgap(8);
-            streets.getStyleClass().add("readdressing-streets");
-
-            for (int street : view.chamber().streets()) {
-                StreetView streetView = new StreetView();
-                streetView.show(street, view);
-                streets.getChildren().add(streetView);
-            }
-
-            ScrollPane scroll = new ScrollPane(streets);
-            scroll.setFitToWidth(true);
-
-            Tab tab = new Tab(view.chamber().name(), scroll);
+            ReaddressingSession session = new ReaddressingSession(view);
+            Tab tab = new Tab(view.chamber().name());
             tab.setClosable(false);
+            sessions.put(tab, session);
+            tab.setContent(buildStreets(session));
             chamberTabs.getTabs().add(tab);
         }
 
@@ -121,5 +119,60 @@ public class ReaddressingController {
         warningLabel.setText(outside == 0 ? ""
                 : outside + " palete(s) sem endereço ou fora da "
                 + "estrutura configurada");
+    }
+
+    private ScrollPane buildStreets(ReaddressingSession session) {
+        FlowPane streets = new FlowPane();
+        streets.setHgap(8);
+        streets.setVgap(8);
+        streets.getStyleClass().add("readdressing-streets");
+
+        List<StreetView> streetViews = new ArrayList<>();
+        for (int street : session.view().chamber().streets()) {
+            StreetView streetView = new StreetView();
+            streetView.show(street, session, (from, to) -> {
+                boolean done = session.moveOrSwap(from, to);
+                if (done) {
+                    refreshCells(session, from, to);
+                    statusLabel.setText(session.moves().size()
+                            + " movimento(s) planejado(s)");
+                }
+                return done;
+            });
+            streetViews.add(streetView);
+            streets.getChildren().add(streetView);
+        }
+        streetsBySession.put(session, streetViews);
+
+        ScrollPane scroll = new ScrollPane(streets);
+        scroll.setFitToWidth(true);
+        return scroll;
+    }
+
+   /* private void refreshTab(ReaddressingSession session) {
+        sessions.forEach((tab, candidate) -> {
+            if (candidate == session) {
+                double scrollValue = tab.getContent() instanceof ScrollPane old
+                        ? old.getVvalue() : 0;
+                ScrollPane rebuilt = buildStreets(session);
+                rebuilt.setVvalue(scrollValue);
+                tab.setContent(rebuilt);
+            }
+        });
+    }*/
+
+    private void refreshCells(ReaddressingSession session,
+                              ChamberView.PositionKey from,
+                              ChamberView.PositionKey to) {
+        for (ChamberView.PositionKey key : List.of(from, to)) {
+            for (StreetView streetView
+                    : streetsBySession.getOrDefault(session, List.of())) {
+                PositionCellView cell = streetView.cell(key);
+                if (cell != null) {
+                    cell.show(key, session.palletsAt(key));
+                    cell.markMoved(session.movedPositions().contains(key));
+                }
+            }
+        }
     }
 }

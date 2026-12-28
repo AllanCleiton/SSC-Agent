@@ -22,6 +22,8 @@ public class StreetView extends VBox {
     @FXML
     private GridPane grid;
 
+    private final java.util.Map<ChamberView.PositionKey, PositionCellView> cells = new java.util.HashMap<>();
+
     public StreetView() {
         FXMLLoader loader = new FXMLLoader(
                 getClass().getResource("/gui/readdressing/StreetView.fxml"));
@@ -35,9 +37,11 @@ public class StreetView extends VBox {
         }
     }
 
-    public void show(int street, ChamberView view) {
+    public void show(int street, com.allancleitonppma.sscagent.application.model.ReaddressingSession session, java.util.function.BiPredicate<ChamberView.PositionKey, ChamberView.PositionKey> dropHandler) {
+        ChamberView view = session.view();
         streetLabel.setText(String.format("R%02d", street));
         grid.getChildren().clear();
+        cells.clear();
 
         List<String> depths = view.accessProfile().depths();
         List<Integer> levels = view.accessProfile().levels();
@@ -57,11 +61,18 @@ public class StreetView extends VBox {
             for (int column = 0; column < depths.size(); column++) {
                 String depth = depths.get(column);
                 PositionCellView cell = new PositionCellView();
-                cell.show(
-                        new ChamberView.PositionKey(street, level, depth),
-                        view.palletsAt(street, level, depth));
+                ChamberView.PositionKey key = new ChamberView.PositionKey(street, level, depth);
+                cell.show(key, session.palletsAt(key));
+                cell.markMoved(session.movedPositions().contains(key));
+                cell.setDropHandler(dropHandler);
                 grid.add(cell, column + 1, row + 1);
+
+                cells.put(key, cell);
             }
         }
+    }
+
+    public PositionCellView cell(ChamberView.PositionKey key) {
+        return cells.get(key);
     }
 }

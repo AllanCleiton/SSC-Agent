@@ -1,7 +1,11 @@
 .position-cell {
-    -fx-min-width: 64;
-    -fx-min-height: 44;
-    -fx-padding: 3 5 3 5;
+    -fx-min-width: 68;
+    -fx-pref-width: 68;
+    -fx-max-width: 68;
+    -fx-min-height: 52;
+    -fx-pref-height: 52;
+    -fx-max-height: 52;
+    -fx-padding: 2 5 2 5;
     -fx-background-radius: 4;
     -fx-border-radius: 4;
     -fx-border-width: 1;
@@ -24,7 +28,7 @@
 
 .position-code {
     -fx-text-fill: #8b949e;
-    -fx-font-size: 10px;
+    -fx-font-size: 9px;
 }
 
 .position-product {
@@ -35,7 +39,7 @@
 
 .position-detail {
     -fx-text-fill: #aab4c0;
-    -fx-font-size: 10px;
+    -fx-font-size: 9px;
 }
 
 
@@ -88,4 +92,10 @@
 .readdressing-streets {
     -fx-padding: 8;
     -fx-background-color: #0d1117;
+}
+
+.position-moved {
+    -fx-background-color: #3b2d5c;
+    -fx-border-color: #9775fa;
+    -fx-border-width: 1;
 }

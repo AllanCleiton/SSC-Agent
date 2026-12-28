@@ -10,6 +10,12 @@ import javafx.scene.layout.VBox;
 import java.io.IOException;
 import java.util.List;
 
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
+
+import java.util.function.BiPredicate ;
+
 /**
  * Célula de uma posição na grade de reendereçamento.
  * Mostra a posição, o produto e caixas/dias do palete.
@@ -27,6 +33,7 @@ public class PositionCellView extends VBox {
 
     private ChamberView.PositionKey key;
     private List<Pallet> pallets = List.of();
+    private BiPredicate<ChamberView.PositionKey, ChamberView.PositionKey> dropHandler;
 
     public PositionCellView() {
         FXMLLoader loader = new FXMLLoader(
@@ -39,15 +46,19 @@ public class PositionCellView extends VBox {
             throw new IllegalStateException(
                     "Não foi possível carregar PositionCell.fxml", e);
         }
+
+        installDragAndDrop();
     }
 
     public void show(ChamberView.PositionKey key, List<Pallet> pallets) {
         this.key = key;
         this.pallets = pallets;
+
         positionLabel.setText(key.level() + key.depth());
 
-        getStyleClass().removeAll("position-empty",
-                "position-occupied", "position-conflict");
+        setCursor(pallets.size() == 1 ? javafx.scene.Cursor.HAND : javafx.scene.Cursor.DEFAULT);
+
+        getStyleClass().removeAll("position-empty", "position-occupied", "position-conflict");
 
         if (pallets.isEmpty()) {
             productLabel.setText("");
@@ -56,14 +67,60 @@ public class PositionCellView extends VBox {
         } else if (pallets.size() == 1) {
             Pallet pallet = pallets.getFirst();
             productLabel.setText(pallet.getProductCode());
-            detailLabel.setText(pallet.getExpectedBoxCount() + " cx · "
-                    + pallet.getDaysToExpire() + "d");
+            detailLabel.setText(pallet.getExpectedBoxCount() + " cx · " + pallet.getDaysToExpire() + "d");
             getStyleClass().add("position-occupied");
         } else {
             productLabel.setText(pallets.size() + " paletes");
             detailLabel.setText("conflito");
             getStyleClass().add("position-conflict");
         }
+    }
+
+    public void setDropHandler(
+            BiPredicate <ChamberView.PositionKey,
+                    ChamberView.PositionKey> dropHandler) {
+        this.dropHandler = dropHandler;
+    }
+
+    public void markMoved(boolean moved) {
+        getStyleClass().remove("position-moved");
+        if (moved) {
+            getStyleClass().add("position-moved");
+        }
+    }
+
+    private void installDragAndDrop() {
+        setOnDragDetected(event -> {
+            if (pallets.size() != 1) {
+                return;
+            }
+            Dragboard dragboard = startDragAndDrop(TransferMode.MOVE);
+            ClipboardContent content = new ClipboardContent();
+            content.putString(key.street() + "," + key.level()
+                    + "," + key.depth());
+            dragboard.setContent(content);
+            event.consume();
+        });
+
+        setOnDragOver(event -> {
+            if (event.getGestureSource() != this
+                    && event.getDragboard().hasString()) {
+                event.acceptTransferModes(TransferMode.MOVE);
+            }
+            event.consume();
+        });
+
+        setOnDragDropped(event -> {
+            String[] parts = event.getDragboard().getString().split(",");
+            ChamberView.PositionKey from = new ChamberView.PositionKey(
+                    Integer.parseInt(parts[0]),
+                    Integer.parseInt(parts[1]),
+                    parts[2]);
+            boolean done = dropHandler != null
+                    && dropHandler.test(from, key);
+            event.setDropCompleted(done);
+            event.consume();
+        });
     }
 
     public ChamberView.PositionKey key() {
