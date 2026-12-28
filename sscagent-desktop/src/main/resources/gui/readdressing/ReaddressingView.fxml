@@ -5,6 +5,9 @@
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.VBox?>
+
 
 <BorderPane xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.allancleitonppma.sscagent.desktop.readdressing.ReaddressingController"
@@ -23,4 +26,16 @@
     <bottom>
         <Label fx:id="warningLabel" styleClass="readdressing-warning"/>
     </bottom>
+
+    <right>
+        <VBox spacing="8" prefWidth="280" styleClass="readdressing-panel">
+            <Label text="Movimentos" styleClass="readdressing-title"/>
+            <ListView fx:id="movesList" VBox.vgrow="ALWAYS"
+                      styleClass="moves-list"/>
+            <HBox spacing="8">
+                <Button text="Desfazer" onAction="#onUndoAction"/>
+                <Button text="Limpar" onAction="#onClearAction"/>
+            </HBox>
+        </VBox>
+    </right>
 </BorderPane>

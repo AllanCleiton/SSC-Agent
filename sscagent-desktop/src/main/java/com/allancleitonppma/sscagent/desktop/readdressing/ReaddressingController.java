@@ -12,10 +12,7 @@ import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.SqlitePallet
 import com.allancleitonppma.sscagent.infrastructure.config.JsonWarehouseLayoutRepository;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
-import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
+import javafx.scene.control.*;
 import javafx.scene.layout.FlowPane;
 
 import java.nio.file.Path;
@@ -43,8 +40,19 @@ public class ReaddressingController {
     private final Map<Tab, ReaddressingSession> sessions = new HashMap<>();
 
     @FXML
+    private ListView<String> movesList;
+
+    @FXML
     public void initialize() {
         reload();
+        chamberTabs.getSelectionModel().selectedItemProperty()
+                .addListener((observable, oldTab, newTab) -> {
+                    ReaddressingSession session =
+                            newTab == null ? null : sessions.get(newTab);
+                    if (session != null) {
+                        refreshMoves(session);
+                    }
+                });
     }
 
     @FXML
@@ -134,8 +142,7 @@ public class ReaddressingController {
                 boolean done = session.moveOrSwap(from, to);
                 if (done) {
                     refreshCells(session, from, to);
-                    statusLabel.setText(session.moves().size()
-                            + " movimento(s) planejado(s)");
+                    refreshMoves(session);
                 }
                 return done;
             });
@@ -174,5 +181,63 @@ public class ReaddressingController {
                 }
             }
         }
+    }
+
+    @FXML
+    public void onUndoAction() {
+        ReaddressingSession session = currentSession();
+        if (session == null) {
+            return;
+        }
+        java.util.Set<ChamberView.PositionKey> before =
+                session.movedPositions();
+        if (session.undo()) {
+            refreshMoved(session, before);
+        }
+    }
+
+    @FXML
+    public void onClearAction() {
+        ReaddressingSession session = currentSession();
+        if (session == null) {
+            return;
+        }
+        java.util.Set<ChamberView.PositionKey> before =
+                session.movedPositions();
+        session.clear();
+        refreshMoved(session, before);
+    }
+
+    private ReaddressingSession currentSession() {
+        Tab tab = chamberTabs.getSelectionModel().getSelectedItem();
+        return tab == null ? null : sessions.get(tab);
+    }
+
+    private void refreshMoved(ReaddressingSession session,
+                              java.util.Set<ChamberView.PositionKey> before) {
+        java.util.Set<ChamberView.PositionKey> keys =
+                new java.util.HashSet<>(before);
+        keys.addAll(session.movedPositions());
+        for (ChamberView.PositionKey key : keys) {
+            for (StreetView streetView
+                    : streetsBySession.getOrDefault(session, List.of())) {
+                PositionCellView cell = streetView.cell(key);
+                if (cell != null) {
+                    cell.show(key, session.palletsAt(key));
+                    cell.markMoved(session.movedPositions().contains(key));
+                }
+            }
+        }
+        refreshMoves(session);
+    }
+
+    private void refreshMoves(ReaddressingSession session) {
+        movesList.getItems().setAll(session.moves().stream()
+                .map(move -> move.productCode() + " · palete "
+                        + move.palletId() + "\n"
+                        + move.fromAddress() + " → " + move.toAddress())
+                .toList());
+        statusLabel.setText(session.moves().size()
+                + " movimento(s) planejado(s)");
     }
 }
