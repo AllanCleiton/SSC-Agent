@@ -48,3 +48,4 @@ build/
 
 ### BANCO LOCAL ###
 *.db
+/DATA/database.properties

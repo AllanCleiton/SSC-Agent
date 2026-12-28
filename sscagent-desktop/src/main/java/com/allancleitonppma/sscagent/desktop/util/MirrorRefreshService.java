@@ -1,5 +1,6 @@
 package com.allancleitonppma.sscagent.desktop.util;
 
+import com.allancleitonppma.sscagent.application.ports.StockSnapshotReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderStockBox;
 import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.MirrorDatabase;
@@ -27,5 +28,21 @@ public class MirrorRefreshService {
      */
     public boolean isDatabaseConnected() {
         return false;
+    }
+
+    /**
+     * Sincroniza o espelho a partir da fonte externa (banco da
+     * empresa), através da porta. A baixa continua só no espelho:
+     * aqui só lemos a foto nova e importamos.
+     *
+     * @param reader porta da fonte externa, montada na borda
+     * @return nome da fonte que alimentou o espelho
+     */
+    public String refreshFromExternal(StockSnapshotReader reader) throws IOException {
+        StockSnapshotReader.Snapshot snapshot = reader.readSnapshot();
+        MirrorDatabase database = new MirrorDatabase(Path.of("Data", "espelho.db"));
+        new MirrorSnapshotImporter(database).importSnapshot(snapshot.pallets(), snapshot.boxes(), snapshot.source());
+
+        return snapshot.source();
     }
 }
