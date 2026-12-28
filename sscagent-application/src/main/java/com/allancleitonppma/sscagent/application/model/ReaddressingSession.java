@@ -77,7 +77,7 @@ public class ReaddressingSession {
         prunePlannedOrder();
 
         return true;
-        
+
     }
 
     public boolean undo() {

@@ -34,6 +34,9 @@ public class PositionCellView extends VBox {
     private ChamberView.PositionKey key;
     private List<Pallet> pallets = List.of();
     private BiPredicate<ChamberView.PositionKey, ChamberView.PositionKey> dropHandler;
+    private ChamberView.PositionKey currentKey;
+    private java.util.List<Pallet> currentPallets = java.util.List.of();
+
 
     public PositionCellView() {
         FXMLLoader loader = new FXMLLoader(
@@ -48,11 +51,19 @@ public class PositionCellView extends VBox {
         }
 
         installDragAndDrop();
+
+        setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2) {
+                showPalletDetails();
+            }
+        });
     }
 
     public void show(ChamberView.PositionKey key, List<Pallet> pallets) {
         this.key = key;
         this.pallets = pallets;
+        this.currentKey = key;
+        this.currentPallets = pallets;
 
         positionLabel.setText(key.level() + key.depth());
 
@@ -129,5 +140,39 @@ public class PositionCellView extends VBox {
 
     public List<Pallet> pallets() {
         return pallets;
+    }
+
+
+    /**
+     * TODO: aqui vai nascer a funcionalidade de detalhes do
+     * palete — caixas, validades, lotes e o que mais o
+     * estoquista precisar ver sem sair da grade.
+     * Por enquanto, só um aviso com o resumo da posição.
+     */
+    private void showPalletDetails() {
+        StringBuilder text = new StringBuilder();
+        text.append("Posição ")
+                .append(currentKey.level()).append(currentKey.depth())
+                .append(" da rua ").append(currentKey.street())
+                .append("\n\n");
+        if (currentPallets.isEmpty()) {
+            text.append("Posição vazia.");
+        } else {
+            for (Pallet pallet : currentPallets) {
+                text.append("Palete ").append(pallet.getPalletID())
+                        .append(" · produto ").append(pallet.getProductCode())
+                        .append(" · ").append(pallet.getExpectedBoxCount())
+                        .append(" cx · ").append(pallet.getDaysToExpire())
+                        .append("d a vencer\n");
+            }
+        }
+
+        javafx.scene.control.Alert alert =
+                new javafx.scene.control.Alert(
+                        javafx.scene.control.Alert.AlertType.INFORMATION);
+        alert.setTitle("Detalhes do palete");
+        alert.setHeaderText(null);
+        alert.setContentText(text.toString());
+        alert.showAndWait();
     }
 }

@@ -269,4 +269,26 @@ public class ReaddressingController {
             statusLabel.setText("Erro ao gerar relatório: " + e.getMessage());
         }
     }
+
+
+    @FXML
+    public void onConfigureAction() {
+        try {
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                    getClass().getResource(
+                            "/gui/readdressing/AddressConfigView.fxml"));
+            javafx.stage.Stage dialog = new javafx.stage.Stage();
+            dialog.setTitle("Configuração de endereços");
+            dialog.initModality(javafx.stage.Modality.APPLICATION_MODAL);
+            dialog.setScene(new javafx.scene.Scene(loader.load()));
+            dialog.showAndWait();
+            AddressConfigController config = loader.getController();
+            if (config.saved()) {
+                reload();
+            }
+        } catch (Exception e) {
+            statusLabel.setText("Erro ao abrir configuração: "
+                    + e.getMessage());
+        }
+    }
 }

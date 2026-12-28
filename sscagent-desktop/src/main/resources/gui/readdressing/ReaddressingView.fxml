@@ -17,6 +17,7 @@
         <HBox spacing="8" styleClass="readdressing-toolbar">
             <Label text="Reendereçamento" styleClass="readdressing-title"/>
             <Button text="Recarregar" onAction="#onReloadAction"/>
+            <Button text="Configurar endereços" onAction="#onConfigureAction"/>
             <Label fx:id="statusLabel" styleClass="readdressing-status"/>
         </HBox>
     </top>

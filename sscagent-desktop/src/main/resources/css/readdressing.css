@@ -125,3 +125,41 @@
 .moves-list .list-cell:selected {
     -fx-background-color: #21344d;
 }
+
+.config-axis {
+    -fx-text-fill: #aab4c0;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+}
+
+.chambers-table {
+    -fx-background-color: #0d1117;
+    -fx-border-color: #30363d;
+}
+
+.chambers-table .column-header,
+.chambers-table .column-header-background {
+    -fx-background-color: #161b22;
+}
+
+.chambers-table .column-header .label {
+    -fx-text-fill: #e8edf2;
+}
+
+.chambers-table .table-row-cell {
+    -fx-background-color: #0d1117;
+    -fx-text-fill: #e8edf2;
+}
+
+.chambers-table .table-row-cell:odd {
+    -fx-background-color: #11161d;
+}
+
+.chambers-table .table-row-cell:selected {
+    -fx-background-color: #21344d;
+}
+
+.chambers-table .table-cell {
+    -fx-text-fill: #e8edf2;
+    -fx-border-color: transparent;
+}
