@@ -35,6 +35,7 @@
             <HBox spacing="8">
                 <Button text="Desfazer" onAction="#onUndoAction"/>
                 <Button text="Limpar" onAction="#onClearAction"/>
+                <Button text="Gerar relatório" onAction="#onReportAction"/>
             </HBox>
         </VBox>
     </right>

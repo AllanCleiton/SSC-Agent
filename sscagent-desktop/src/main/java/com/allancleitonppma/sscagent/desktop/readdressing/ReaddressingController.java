@@ -3,6 +3,7 @@ package com.allancleitonppma.sscagent.desktop.readdressing;
 import com.allancleitonppma.sscagent.application.model.ChamberView;
 import com.allancleitonppma.sscagent.application.model.ReaddressingSession;
 import com.allancleitonppma.sscagent.application.ports.PalletReader;
+import com.allancleitonppma.sscagent.application.services.ReaddressingReportFormatter;
 import com.allancleitonppma.sscagent.application.usecase.LoadChamberView;
 import com.allancleitonppma.sscagent.desktop.util.DataMode;
 import com.allancleitonppma.sscagent.domain.model.warehouse.WarehouseLayout;
@@ -15,7 +16,10 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.layout.FlowPane;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -239,5 +243,30 @@ public class ReaddressingController {
                 .toList());
         statusLabel.setText(session.moves().size()
                 + " movimento(s) planejado(s)");
+    }
+
+    @FXML
+    public void onReportAction() {
+        ReaddressingSession session = currentSession();
+        if (session == null || session.moves().isEmpty()) {
+            statusLabel.setText("Nenhum movimento para relatar");
+            return;
+        }
+        try {
+            String report = new ReaddressingReportFormatter().format(
+                    session.view().chamber().name(), session.moves());
+            Path dir = Path.of("Impressao");
+            Files.createDirectories(dir);
+            String fileName = "reenderecamento-"
+                    + session.view().chamber().code() + "-"
+                    + LocalDateTime.now().format(
+                    DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+                    + ".txt";
+            Path file = dir.resolve(fileName);
+            Files.writeString(file, report);
+            statusLabel.setText("Relatório gerado: " + file);
+        } catch (Exception e) {
+            statusLabel.setText("Erro ao gerar relatório: " + e.getMessage());
+        }
     }
 }

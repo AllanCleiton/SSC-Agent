@@ -24,6 +24,8 @@ public class ReaddressingSession {
     private final ChamberView view;
     private final Map<ChamberView.PositionKey, List<Pallet>> positions;
     private final Deque<List<ReaddressingMove>> history = new ArrayDeque<>();
+    private final List<String> plannedOrder = new ArrayList<>();
+
 
     public ReaddressingSession(ChamberView view) {
         this.view = view;
@@ -65,7 +67,17 @@ public class ReaddressingSession {
         positions.put(from, new ArrayList<>(target));
         positions.put(to, new ArrayList<>(origin));
         history.push(moves);
+
+        history.push(moves);
+        for (ReaddressingMove move : moves) {
+            if (!plannedOrder.contains(move.palletId())) {
+                plannedOrder.add(move.palletId());
+            }
+        }
+        prunePlannedOrder();
+
         return true;
+        
     }
 
     public boolean undo() {
@@ -80,7 +92,10 @@ public class ReaddressingSession {
             positions.put(back, pallets);
             positions.put(current, new ArrayList<>());
         }
+
+        prunePlannedOrder();
         return true;
+
     }
 
     public void clear() {
@@ -88,6 +103,8 @@ public class ReaddressingSession {
         view.palletsByPosition().forEach((key, pallets) ->
                 positions.put(key, new ArrayList<>(pallets)));
         history.clear();
+
+        plannedOrder.clear();
     }
 
     /**
@@ -111,6 +128,7 @@ public class ReaddressingSession {
                         moves.add(moveOf(pallet, original, key));
                     }
                 }));
+        moves.sort(java.util.Comparator.comparingInt(move -> plannedOrder.indexOf(move.palletId())));
         return moves;
     }
 
@@ -156,5 +174,13 @@ public class ReaddressingSession {
         int level = Integer.parseInt(address.substring(9, 11));
         String depth = address.substring(11);
         return new ChamberView.PositionKey(street, level, depth);
+    }
+
+    private void prunePlannedOrder() {
+        java.util.Set<String> movedIds = new java.util.HashSet<>();
+        for (ReaddressingMove move : moves()) {
+            movedIds.add(move.palletId());
+        }
+        plannedOrder.removeIf(id -> !movedIds.contains(id));
     }
 }
