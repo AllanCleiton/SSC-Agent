@@ -49,3 +49,4 @@ DATA/database.properties
 
 ### BANCO LOCAL ###
 *.db
+/DATA/database.properties

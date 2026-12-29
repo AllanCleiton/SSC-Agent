@@ -8,6 +8,7 @@ module sscagent.infrastructure {
     requires org.apache.pdfbox;
     requires tools.jackson.dataformat.yaml;
     requires java.sql;
+    requires com.microsoft.sqlserver.jdbc;
 
     exports com.allancleitonppma.sscagent.infrastructure.adapters.sqlite;
     exports com.allancleitonppma.sscagent.infrastructure.adapters.json;
