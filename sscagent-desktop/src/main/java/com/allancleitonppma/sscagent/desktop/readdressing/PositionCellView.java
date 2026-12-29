@@ -14,6 +14,7 @@ import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate ;
 
 /**
@@ -37,17 +38,20 @@ public class PositionCellView extends VBox {
     private ChamberView.PositionKey currentKey;
     private java.util.List<Pallet> currentPallets = java.util.List.of();
 
+    /** Avisa o clique na célula: posição e se o Ctrl estava apertado. */
+    private BiConsumer<ChamberView.PositionKey, Boolean> clickHandler;
 
     public PositionCellView() {
-        FXMLLoader loader = new FXMLLoader(
-                getClass().getResource("/gui/readdressing/PositionCell.fxml"));
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/readdressing/PositionCell.fxml"));
+
         loader.setRoot(this);
+
         loader.setController(this);
+
         try {
             loader.load();
         } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Não foi possível carregar PositionCell.fxml", e);
+            throw new IllegalStateException("Não foi possível carregar PositionCell.fxml", e);
         }
 
         installDragAndDrop();
@@ -55,6 +59,8 @@ public class PositionCellView extends VBox {
         setOnMouseClicked(event -> {
             if (event.getClickCount() == 2) {
                 showPalletDetails();
+            } else if (clickHandler != null) {
+                clickHandler.accept(key, event.isControlDown());
             }
         });
     }
@@ -97,6 +103,19 @@ public class PositionCellView extends VBox {
         getStyleClass().remove("position-moved");
         if (moved) {
             getStyleClass().add("position-moved");
+        }
+    }
+
+    public void setClickHandler(
+            java.util.function.BiConsumer<ChamberView.PositionKey, Boolean> clickHandler) {
+        this.clickHandler = clickHandler;
+    }
+
+    /** Destaque de palete suspenso pelo Ctrl+clique. */
+    public void markSuspended(boolean suspended) {
+        getStyleClass().remove("position-suspended");
+        if (suspended) {
+            getStyleClass().add("position-suspended");
         }
     }
 
