@@ -175,3 +175,9 @@
 .config-button:hover {
     -fx-background-color: #2a4365;
 }
+
+
+.position-suspended {
+    -fx-border-color: #FFC857;
+    -fx-border-width: 3;
+}

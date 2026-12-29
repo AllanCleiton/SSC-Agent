@@ -1,6 +1,7 @@
 package com.allancleitonppma.sscagent.desktop.readdressing;
 
 import com.allancleitonppma.sscagent.application.model.ChamberView;
+import com.allancleitonppma.sscagent.application.model.ReaddressingSession;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Label;
@@ -9,6 +10,8 @@ import javafx.scene.layout.VBox;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 
 /**
  * Uma rua da câmara em grade: profundidades nas colunas,
@@ -37,7 +40,13 @@ public class StreetView extends VBox {
         }
     }
 
-    public void show(int street, com.allancleitonppma.sscagent.application.model.ReaddressingSession session, java.util.function.BiPredicate<ChamberView.PositionKey, ChamberView.PositionKey> dropHandler) {
+    public void show(
+            int street,
+            ReaddressingSession session,
+            BiPredicate<ChamberView.PositionKey, ChamberView.PositionKey> dropHandler,
+            BiConsumer<ChamberView.PositionKey, Boolean> clickHandler)
+    {
+
         ChamberView view = session.view();
         streetLabel.setText(String.format("R%02d", street));
         grid.getChildren().clear();
@@ -65,6 +74,8 @@ public class StreetView extends VBox {
                 cell.show(key, session.palletsAt(key));
                 cell.markMoved(session.movedPositions().contains(key));
                 cell.setDropHandler(dropHandler);
+                cell.setClickHandler(clickHandler);
+                cell.markSuspended(session.suspendedPositions().contains(key));
                 grid.add(cell, column + 1, row + 1);
 
                 cells.put(key, cell);

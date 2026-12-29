@@ -27,6 +27,9 @@ public class ReaddressingSession {
     private final List<String> plannedOrder = new ArrayList<>();
 
 
+    /** Paletes suspensos pelo Ctrl+clique, na ordem em que foram pegos. */
+    private final Deque<ChamberView.PositionKey> suspended = new ArrayDeque<>();
+
     public ReaddressingSession(ChamberView view) {
         this.view = view;
         this.positions = new HashMap<>();
@@ -79,6 +82,55 @@ public class ReaddressingSession {
 
     }
 
+
+    /**
+     * Suspende o palete da posição, ou tira ele da pilha se já
+     * estiver suspenso. Só posição com exatamente um palete
+     * suspende: vazia não tem o que pegar e conflito não participa.
+     *
+     * @return true se a pilha mudou
+     */
+    public boolean toggleSuspended(ChamberView.PositionKey key) {
+        if (suspended.remove(key)) {
+            return true;
+        }
+        if (palletsAt(key).size() != 1) {
+            return false;
+        }
+        suspended.push(key);
+        return true;
+    }
+
+    /** Posições suspensas, para a tela pintar o destaque. */
+    public Set<ChamberView.PositionKey> suspendedPositions() {
+        return Set.copyOf(suspended);
+    }
+
+    /** Cancela todos os suspensos de uma vez, o Esc da tela. */
+    public void clearSuspended() {
+        suspended.clear();
+    }
+
+    /**
+     * Desce o último palete suspenso para a posição clicada.
+     * No modo suspenso o destino precisa estar vazio: aqui não
+     * há troca, diferente do arrastar.
+     *
+     * @return a origem de onde o palete saiu, ou null se nada desceu
+     */
+    public ChamberView.PositionKey dropSuspended(ChamberView.PositionKey to) {
+        if (suspended.isEmpty() || !palletsAt(to).isEmpty()) {
+            return null;
+        }
+        ChamberView.PositionKey from = suspended.peek();
+        if (!moveOrSwap(from, to)) {
+            return null;
+        }
+        suspended.pop();
+        return from;
+    }
+
+
     public boolean undo() {
         if (history.isEmpty()) {
             return false;
@@ -108,6 +160,8 @@ public class ReaddressingSession {
         history.clear();
 
         plannedOrder.clear();
+
+        suspended.clear();
     }
 
     /**

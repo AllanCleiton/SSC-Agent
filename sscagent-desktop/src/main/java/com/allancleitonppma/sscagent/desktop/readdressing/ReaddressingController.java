@@ -49,14 +49,24 @@ public class ReaddressingController {
     @FXML
     public void initialize() {
         reload();
-        chamberTabs.getSelectionModel().selectedItemProperty()
-                .addListener((observable, oldTab, newTab) -> {
-                    ReaddressingSession session =
-                            newTab == null ? null : sessions.get(newTab);
+        chamberTabs.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
+                    ReaddressingSession session = newTab == null ? null : sessions.get(newTab);
                     if (session != null) {
                         refreshMoves(session);
                     }
-                });
+        });
+
+        chamberTabs.setOnKeyPressed(event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+                ReaddressingSession session = currentSession();
+                if (session != null) {
+                    java.util.Set<ChamberView.PositionKey> suspended =
+                            session.suspendedPositions();
+                    session.clearSuspended();
+                    suspended.forEach(key -> refreshCells(session, key, key));
+                }
+            }
+        });
     }
 
     @FXML
@@ -142,6 +152,7 @@ public class ReaddressingController {
         List<StreetView> streetViews = new ArrayList<>();
         for (int street : session.view().chamber().streets()) {
             StreetView streetView = new StreetView();
+
             streetView.show(street, session, (from, to) -> {
                 boolean done = session.moveOrSwap(from, to);
                 if (done) {
@@ -149,7 +160,8 @@ public class ReaddressingController {
                     refreshMoves(session);
                 }
                 return done;
-            });
+            }, (key, ctrl) -> onCellClicked(session, key, ctrl));
+
             streetViews.add(streetView);
             streets.getChildren().add(streetView);
         }
@@ -160,6 +172,25 @@ public class ReaddressingController {
         return scroll;
     }
 
+
+    /**
+     * Ctrl+clique suspende ou dessuspende o palete. Clique simples
+     * desce o último suspenso para a célula vazia clicada.
+     */
+    private void onCellClicked(ReaddressingSession session,
+                               ChamberView.PositionKey key, boolean ctrl) {
+        if (ctrl) {
+            if (session.toggleSuspended(key)) {
+                refreshCells(session, key, key);
+            }
+            return;
+        }
+        ChamberView.PositionKey from = session.dropSuspended(key);
+        if (from != null) {
+            refreshCells(session, from, key);
+            refreshMoves(session);
+        }
+    }
    /* private void refreshTab(ReaddressingSession session) {
         sessions.forEach((tab, candidate) -> {
             if (candidate == session) {
@@ -175,13 +206,18 @@ public class ReaddressingController {
     private void refreshCells(ReaddressingSession session,
                               ChamberView.PositionKey from,
                               ChamberView.PositionKey to) {
+
         for (ChamberView.PositionKey key : List.of(from, to)) {
-            for (StreetView streetView
-                    : streetsBySession.getOrDefault(session, List.of())) {
+
+            for (StreetView streetView : streetsBySession.getOrDefault(session, List.of())) {
+
                 PositionCellView cell = streetView.cell(key);
+
                 if (cell != null) {
                     cell.show(key, session.palletsAt(key));
                     cell.markMoved(session.movedPositions().contains(key));
+
+                    cell.markSuspended(session.suspendedPositions().contains(key));
                 }
             }
         }
