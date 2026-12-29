@@ -68,6 +68,15 @@ class ConditionStrategyTest {
                     .filter(box -> box.palletId.equals(idPallet))
                     .toList();
         }
+
+        /**
+         * @return
+         * @throws IOException
+         */
+        @Override
+        public List<StockBox> loadAllBoxes() throws IOException {
+            return List.of();
+        }
     }
 
     private static InterpretedOrder pedido(double needKg, Expression expression) {

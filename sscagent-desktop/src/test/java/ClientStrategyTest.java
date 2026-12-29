@@ -107,6 +107,15 @@ class ClientStrategyTest {
             return boxes.stream()
                     .filter(b -> b.palletId.equals(idPallet)).toList();
         }
+
+        /**
+         * @return
+         * @throws IOException
+         */
+        @Override
+        public List<StockBox> loadAllBoxes() throws IOException {
+            return List.of();
+        }
     }
 
     // ---------- montagem ----------

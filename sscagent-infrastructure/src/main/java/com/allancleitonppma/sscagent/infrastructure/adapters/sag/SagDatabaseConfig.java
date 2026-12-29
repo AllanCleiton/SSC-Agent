@@ -10,8 +10,12 @@ public record SagDatabaseConfig(String host, int port, String database, String u
 
     public static SagDatabaseConfig load(Path file) throws IOException {
         Properties props = new Properties();
-        try (InputStream in = Files.newInputStream(file)) {
-            props.load(in);
+        // Sem arquivo de configuração, o banco simplesmente não
+        // está configurado: quem chama oferece as planilhas.
+        if (Files.exists(file)) {
+            try (InputStream in = Files.newInputStream(file)) {
+                props.load(in);
+            }
         }
         return new SagDatabaseConfig(
                 props.getProperty("sag.host", "").trim(),
