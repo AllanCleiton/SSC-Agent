@@ -44,6 +44,7 @@ build/
 .SSCAgent.bat
 .compilar.txt
 /Impressao
+DATA/database.properties
 
 
 ### BANCO LOCAL ###
