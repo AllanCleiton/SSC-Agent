@@ -2,7 +2,9 @@ package com.allancleitonppma.sscagent.desktop.controller;
 
 import com.allancleitonppma.sscagent.desktop.enums.ResizeDirection;
 import com.allancleitonppma.sscagent.desktop.util.DataMode;
+import com.allancleitonppma.sscagent.desktop.util.ExternalStockFactory;
 import com.allancleitonppma.sscagent.desktop.util.MirrorRefreshService;
+import com.allancleitonppma.sscagent.desktop.util.RefreshDbFlow;
 import com.allancleitonppma.sscagent.infrastructure.config.LastVisitedPalletStore;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -557,31 +559,18 @@ public class MainViewController implements Initializable {
     @FXML
     public void onRefreshDbAction() {
         btnRefreshDb.setDisable(true);
-        Thread thread = new Thread(() -> {
-            try {
-                MirrorRefreshService service = new MirrorRefreshService();
-                if (service.isDatabaseConnected()) {
-
-                    // TODO: sincronizar do banco da empresa (posição de palete e caixas)
-
-
-                    System.out.println("Banco conectado: sincronização ainda não implementada.");
-
-                } else {
-                    service.refreshFromExcel();
-                    DataMode.markStockChanged();
-                    System.out.println("Espelho atualizado das planilhas.");
-                }
-
-
-            } catch (IOException e) {
-                e.printStackTrace();
-            } finally {
-                javafx.application.Platform.runLater(() -> btnRefreshDb.setDisable(false));
-            }
-        }, "sscagent-refresh-db");
-        thread.setDaemon(true);
-        thread.start();
+        try {
+            RefreshDbFlow flow = ExternalStockFactory.createRefreshFlow();
+            flow.runAsync(
+                    source -> {
+                        DataMode.markStockChanged();
+                        System.out.println("Espelho atualizado de: " + source);
+                    },
+                    Throwable::printStackTrace, () -> btnRefreshDb.setDisable(false));
+        } catch (IOException e) {
+            e.printStackTrace();
+            btnRefreshDb.setDisable(false);
+        }
     }
 
     @FXML

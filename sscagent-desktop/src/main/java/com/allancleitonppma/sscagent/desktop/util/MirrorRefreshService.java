@@ -1,6 +1,7 @@
 package com.allancleitonppma.sscagent.desktop.util;
 
-import com.allancleitonppma.sscagent.application.ports.StockSnapshotReader;
+import com.allancleitonppma.sscagent.application.ports.PalletReader;
+import com.allancleitonppma.sscagent.application.ports.StockBoxReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderStockBox;
 import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.MirrorDatabase;
@@ -22,27 +23,19 @@ public class MirrorRefreshService {
 
 
     /**
-     * Diz se o banco da empresa está configurado e respondendo.
-     * Por enquanto sempre false: a conexão ainda não existe,
-     * então o Refresh importa das planilhas.
+     * Sincroniza o espelho a partir de uma fonte externa (o banco
+     * da empresa), pedindo paletes e caixas pelas portas que já
+     * existem. Quem monta o adaptador é a borda da aplicação;
+     * aqui dentro não se sabe se veio do SAG, de planilha ou de
+     * outro ERP. A baixa continua só no espelho: aqui só lemos
+     * a foto nova e importamos.
      */
-    public boolean isDatabaseConnected() {
-        return false;
-    }
-
-    /**
-     * Sincroniza o espelho a partir da fonte externa (banco da
-     * empresa), através da porta. A baixa continua só no espelho:
-     * aqui só lemos a foto nova e importamos.
-     *
-     * @param reader porta da fonte externa, montada na borda
-     * @return nome da fonte que alimentou o espelho
-     */
-    public String refreshFromExternal(StockSnapshotReader reader) throws IOException {
-        StockSnapshotReader.Snapshot snapshot = reader.readSnapshot();
+    public String refreshFromExternal(PalletReader palletReader,
+                                      StockBoxReader boxReader,
+                                      String source) throws IOException {
         MirrorDatabase database = new MirrorDatabase(Path.of("Data", "espelho.db"));
-        new MirrorSnapshotImporter(database).importSnapshot(snapshot.pallets(), snapshot.boxes(), snapshot.source());
-
-        return snapshot.source();
+        new MirrorSnapshotImporter(database).importSnapshot(
+                palletReader.palletLoadAll(), boxReader.loadAllBoxes(), source);
+        return source;
     }
 }

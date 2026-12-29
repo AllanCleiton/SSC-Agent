@@ -1,11 +1,13 @@
 package com.allancleitonppma.sscagent.desktop.util;
 
-import com.allancleitonppma.sscagent.application.ports.StockSnapshotReader;
+import com.allancleitonppma.sscagent.application.ports.PalletReader;
+import com.allancleitonppma.sscagent.application.ports.StockBoxReader;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 /**
  * Conduz o fluxo do botão Refresh DB: testa a fonte externa,
@@ -16,25 +18,32 @@ import java.util.Optional;
 public class RefreshDbFlow {
 
     private final MirrorRefreshService service;
-    private final StockSnapshotReader externalReader;
+    private final PalletReader externalPallets;
+    private final StockBoxReader externalBoxes;
+    private final BooleanSupplier externalAvailable;
+    private final String externalSource;
 
     public RefreshDbFlow(MirrorRefreshService service,
-                         StockSnapshotReader externalReader) {
+                         PalletReader externalPallets,
+                         StockBoxReader externalBoxes,
+                         BooleanSupplier externalAvailable,
+                         String externalSource) {
         this.service = service;
-        this.externalReader = externalReader;
+        this.externalPallets = externalPallets;
+        this.externalBoxes = externalBoxes;
+        this.externalAvailable = externalAvailable;
+        this.externalSource = externalSource;
     }
 
     /**
-     * Executa o refresh. Deve ser chamado fora da thread da tela
-     * para a leitura, mas a confirmação precisa da thread da tela:
-     * por isso o teste de disponibilidade vem antes, e quem chama
-     * decide a ordem. Retorna a fonte usada, ou vazio se o usuário
-     * cancelou.
+     * Executa o refresh e retorna a fonte usada, ou vazio se o
+     * usuário cancelou o fallback para as planilhas.
      */
     public Optional<String> run() throws IOException {
-        if (externalReader.isAvailable()) {
+        if (externalAvailable.getAsBoolean()) {
             // Banco respondeu: foto nova direto da fonte externa.
-            return Optional.of(service.refreshFromExternal(externalReader));
+            return Optional.of(service.refreshFromExternal(
+                    externalPallets, externalBoxes, externalSource));
         }
         // Banco não respondeu: nunca cair para o Excel em silêncio,
         // foto velha disfarçada de nova é pior que erro.
@@ -43,6 +52,43 @@ public class RefreshDbFlow {
         }
         service.refreshFromExcel();
         return Optional.of("planilhas Excel");
+    }
+
+    /**
+     * Versão para a tela: testa e lê fora da thread do JavaFX,
+     * mas pergunta ao usuário na thread dela. Chama onDone no fim,
+     * dê certo, cancele ou quebre.
+     */
+    public void runAsync(java.util.function.Consumer<String> onSource,
+                         java.util.function.Consumer<Exception> onError,
+                         Runnable onDone) {
+        Thread thread = new Thread(() -> {
+            try {
+                if (externalAvailable.getAsBoolean()) {
+                    String source = service.refreshFromExternal(
+                            externalPallets, externalBoxes, externalSource);
+                    javafx.application.Platform.runLater(() -> onSource.accept(source));
+                    return;
+                }
+                // Banco não respondeu: pergunta na thread da tela e
+                // espera a resposta antes de decidir.
+                var answer = new java.util.concurrent.CompletableFuture<Boolean>();
+                javafx.application.Platform.runLater(
+                        () -> answer.complete(confirmExcelFallback()));
+                if (!answer.get()) {
+                    return;
+                }
+                service.refreshFromExcel();
+                javafx.application.Platform.runLater(
+                        () -> onSource.accept("planilhas Excel"));
+            } catch (Exception e) {
+                javafx.application.Platform.runLater(() -> onError.accept(e));
+            } finally {
+                javafx.application.Platform.runLater(onDone);
+            }
+        }, "sscagent-refresh-db");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     /** Pergunta ao usuário se aceita carregar das planilhas. */
