@@ -93,7 +93,7 @@ public class ConsolidateSalesLoad {
      * Consolidação sem separação por cliente: ninguém tem regra.
      */
     public static List<OrderPreview> consolidate(Path path, ImportSalesLoadUseCase salesLoadUseCase, List<OrderPreview> ordes) throws IOException {
-        return consolidate(path, salesLoadUseCase, ordes, Set.of());
+        return consolidate(path, salesLoadUseCase, ordes, Map.of());
     }
 
     /**
@@ -101,11 +101,11 @@ public class ConsolidateSalesLoad {
      * sem condição, instrução igual junta pelo texto; cliente com
      * regra só separa quando não tem condição nem instrução.
      *
-     * @param customerIdsComRegra ids dos clientes que têm
+     * @param customerGroups ids dos clientes que têm
      *                            {@code ClientCondition}; {@code null}
      *                            ou vazio = ninguém separa por cliente
      */
-    public static List<OrderPreview> consolidate(Path path, ImportSalesLoadUseCase salesLoadUseCase, List<OrderPreview> ordes, Set<Long> customerIdsComRegra) throws IOException {
+    public static List<OrderPreview> consolidate(Path path, ImportSalesLoadUseCase salesLoadUseCase, List<OrderPreview> ordes, Map<Long, String> customerGroups) throws IOException {
 
         if (salesLoadUseCase == null && !(ordes.isEmpty())) {
 
@@ -119,13 +119,13 @@ public class ConsolidateSalesLoad {
 
         }
 
-        Set<Long> comRegra = customerIdsComRegra == null ? Set.of() : customerIdsComRegra;
+        Map<Long, String> grupos = customerGroups == null ? Map.of() : customerGroups;
 
         Map<ConsolidationKey, OrderPreview> consolidated = new LinkedHashMap<>();
 
         for (OrderPreview preview : previews) {
 
-            ConsolidationKey key = keyOf(preview, comRegra);
+            ConsolidationKey key = keyOf(preview, grupos);
 
             OrderPreview result = consolidated.get(key);
 
@@ -215,7 +215,15 @@ public class ConsolidateSalesLoad {
 
             }
 
-            result.setCustomerId(customers.size() == 1 ? customers.get(0) : null);
+            boolean mesmoGrupo = !customers.isEmpty()
+                    && customers.stream()
+                    .map(grupos::get)
+                    .distinct()
+                    .count() == 1
+                    && grupos.containsKey(customers.get(0));
+
+            result.setCustomerId(customers.size() == 1 || mesmoGrupo
+                    ? customers.get(0) : null);
 
             result.setSequence(sequences.size() == 1 ? sequences.get(0) : null);
 
@@ -235,7 +243,7 @@ public class ConsolidateSalesLoad {
      * sequência ou cliente; sem condição e sem instrução, cliente
      * com regra separa por cliente; o resto agrupa por produto.
      */
-    private static ConsolidationKey keyOf(OrderPreview preview, Set<Long> comRegra) {
+    private static ConsolidationKey keyOf(OrderPreview preview, Map<Long, String> grupos) {
 
         String condition = meaningful(preview.getCondition());
 
@@ -256,7 +264,7 @@ public class ConsolidateSalesLoad {
                     null, instruction, null);
         }
 
-        Long clienteComRegra = clienteComRegraDe(preview, comRegra);
+        String  clienteComRegra = clienteComRegraDe(preview, grupos);
 
         if (clienteComRegra != null) {
             return new ConsolidationKey(
@@ -277,23 +285,34 @@ public class ConsolidateSalesLoad {
      * condição) — desagrupar linha já somada não é papel da
      * consolidação.
      */
-    private static Long clienteComRegraDe(OrderPreview preview, Set<Long> comRegra) {
+    private static String clienteComRegraDe(OrderPreview preview, Map<Long, String> grupos) {
 
         if (preview.getCustomerId() != null
-                && comRegra.contains(preview.getCustomerId())) {
-            return preview.getCustomerId();
+                && grupos.containsKey(preview.getCustomerId())) {
+
+            return grupos.get(preview.getCustomerId());
+
         }
 
-        List<Long> customers = new ArrayList<>();
+        List<String> gruposDasIdentidades = new ArrayList<>();
+
         for (OrderIdentity identity : identidadesDe(preview)) {
-            if (identity.customerId() != null
-                    && !customers.contains(identity.customerId())) {
-                customers.add(identity.customerId());
+
+            String grupo = identity.customerId() == null
+                    ? null : grupos.get(identity.customerId());
+
+            if (grupo != null && !gruposDasIdentidades.contains(grupo)) {
+
+                gruposDasIdentidades.add(grupo);
+
             }
+
         }
 
-        if (customers.size() == 1 && comRegra.contains(customers.get(0))) {
-            return customers.get(0);
+        if (gruposDasIdentidades.size() == 1) {
+
+            return gruposDasIdentidades.get(0);
+
         }
 
         return null;
@@ -352,7 +371,7 @@ public class ConsolidateSalesLoad {
 
             String instruction,
 
-            Long customerId
+            String customerGroup
 
     ) {}
 

@@ -94,7 +94,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
     private List<ClientCondition> clientConditions = null;
 
-    private Set<Long> customerIdsComRegra = new HashSet<>();
+    private Map<Long, String> customerGroups = new HashMap<>();
 
     private Consumer<List<PickingMap>> onMapsGenerated;
 
@@ -113,9 +113,18 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
     }
 
     private void loadIdClients() throws IOException {
+
         clientConditions = ClientConditionLoader.loadDefault();
-        customerIdsComRegra.clear();
-        clientConditions.forEach(x -> customerIdsComRegra.add(x.getCustomerId()));
+
+        customerGroups.clear();
+
+        clientConditions.forEach(condition -> customerGroups.put(
+                condition.getCustomerId(),
+                condition.getSocialReason().trim().toUpperCase()
+                        + "|" + condition.getConditionAll()
+                        + "|" + condition.getShippingConditionAll()
+                        + "|" + condition.getShippingConditions()));
+
     }
 
     @FXML
@@ -213,11 +222,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
                 // Atualiza os dados compartilhados na thread JavaFX.
                 clientConditions = ClientConditionLoader.loadDefault();
 
-                customerIdsComRegra.clear();
-
-                clientConditions.forEach(condition ->
-                        customerIdsComRegra.add(condition.getCustomerId())
-                );
+                loadIdClients();
 
                 if (onMapsGenerated != null) {
                     onMapsGenerated.accept(generatedMaps);
@@ -318,7 +323,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             loadIdClients();
 
-            var consolidateOrders = new ArrayList<>(Objects.requireNonNull(ConsolidateSalesLoad.consolidate(Path.of(txtImportPath.getText()), null, orders, customerIdsComRegra)));
+            var consolidateOrders = new ArrayList<>(Objects.requireNonNull(ConsolidateSalesLoad.consolidate(Path.of(txtImportPath.getText()), null, orders, customerGroups)));
 
             ObservableList<OrderDTO> orderDTOS = FXCollections.observableArrayList(consolidateOrders.stream().map(orderPreview1 -> new OrderDTO(
                     orderPreview1.getId(),
@@ -418,6 +423,9 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
             }
 
             orders.add(newOrder);
+
+            btnConsolidate.setDisable(false);
+
             lbStatusApply.setText("Sucesso!");
 
             txtNewCode.setText("");
@@ -471,7 +479,7 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             loadIdClients();
 
-            orders.addAll(Objects.requireNonNull(ConsolidateSalesLoad.consolidate(Path.of(txtImportPath.getText()), salesLoadUseCase, null, customerIdsComRegra)));
+            orders.addAll(Objects.requireNonNull(ConsolidateSalesLoad.consolidate(Path.of(txtImportPath.getText()), salesLoadUseCase, null, customerGroups)));
 
 
             ObservableList<OrderDTO> orderDTOS = FXCollections.observableArrayList(orders.stream().map(orderPreview1 -> new OrderDTO(
