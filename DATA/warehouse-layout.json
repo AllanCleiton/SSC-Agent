@@ -7,5 +7,17 @@
     "code" : "CAM02",
     "name" : "Câmara 02",
     "streetCount" : 20
+  }, {
+    "code" : "CAM01",
+    "name" : "Câmara 01",
+    "streetCount" : 20
+  }, {
+    "code" : "CAM04",
+    "name" : "Câmara 04",
+    "streetCount" : 18
+  }, {
+    "code" : "CAM05",
+    "name" : "Câmara 05",
+    "streetCount" : 18
   } ]
 }

@@ -16,6 +16,7 @@ import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.Picki
 import com.allancleitonppma.sscagent.domain.model.entities.productEntities.StockBox;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderPallet;
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelLoaderStockBox;
+import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelSalesLoadReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.json.JsonSalesLoadReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.pdf.PdfSalesLoadReader;
 import com.allancleitonppma.sscagent.infrastructure.adapters.sqlite.MirrorDatabase;
@@ -361,6 +362,31 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
             boolean manualOrder = !txtNewSequence.getText().isBlank() || !txtNewCustomer.getText().isBlank();
 
+            if (!manualOrder && origin != null
+                    && Objects.equals(origin.getEtiquetteCode(), txtNewCode.getText().trim())
+                    && Double.parseDouble(txtNewQuantity.getText()) >= origin.getNeed()) {
+
+                origin.setNeed(Double.parseDouble(txtNewQuantity.getText()));
+
+                if (!txtNewCondition.getText().isBlank()) {
+                    origin.setCondition(txtNewCondition.getText());
+                }
+
+                lbStatusApply.setText("Linha atualizada!");
+
+                txtNewCode.setText("");
+                txtNewCondition.setText("");
+                txtNewQuantity.setText("");
+                txtNewOrder.setText("");
+                txtNewSequence.setText("");
+                txtNewCustomer.setText("");
+
+                notifyDataChangerListeners();
+
+                return;
+
+            }
+
             if (!manualOrder) {
                 for (OrderPreview orderPreview : orders) {
                     if (Objects.equals(orderPreview.getEtiquetteCode(), txtNewCode.getText()))
@@ -520,6 +546,10 @@ public class OrderChargeFileController implements Initializable, DataChangeListe
 
         if(fileName.substring(lastDot).equals(".json")){
             return new ImportSalesLoadUseCase(new JsonSalesLoadReader());
+        }
+
+        if(fileName.substring(lastDot).equals(".xls") || fileName.substring(lastDot).equals(".xlsx")){
+            return new ImportSalesLoadUseCase(new ExcelSalesLoadReader());
         }
 
         return null;
