@@ -130,6 +130,62 @@ public class ReaddressingSession {
     }
 
 
+    /**
+     * Entrega o palete da posição para a camada entre câmaras.
+     * A posição fica vazia nesta sessão.
+     *
+     * @return o palete, ou null se a posição não tinha exatamente um
+     */
+    public Pallet takePallet(ChamberView.PositionKey key) {
+        List<Pallet> pallets = palletsAt(key);
+        if (pallets.size() != 1) {
+            return null;
+        }
+        positions.put(key, new ArrayList<>());
+        return pallets.get(0);
+    }
+
+    /**
+     * Recebe um palete vindo de outra câmara numa posição vazia.
+     *
+     * @return true se recebeu
+     */
+    public boolean placePallet(ChamberView.PositionKey key, Pallet pallet) {
+        if (!palletsAt(key).isEmpty()) {
+            return false;
+        }
+        positions.put(key, new ArrayList<>(List.of(pallet)));
+        return true;
+    }
+
+    /** Foto das posições, para o histórico único da workspace. */
+    public Map<ChamberView.PositionKey, List<Pallet>> snapshot() {
+        return snapshotPositions();
+    }
+
+    /** Restaura uma foto tirada por {@link #snapshot()}. */
+    public void restore(Map<ChamberView.PositionKey, List<Pallet>> snapshot) {
+        positions.clear();
+        snapshot.forEach((key, pallets) ->
+                positions.put(key, new ArrayList<>(pallets)));
+    }
+
+    /** Endereço completo da posição, no formato do SAG. */
+    public String address(ChamberView.PositionKey key) {
+        return addressOf(key);
+    }
+
+    /** Posições da foto original, para a workspace montar os movimentos. */
+    public Map<ChamberView.PositionKey, List<Pallet>> originalPositions() {
+        return view.palletsByPosition();
+    }
+
+    /** Posições atuais do planejamento. */
+    public Map<ChamberView.PositionKey, List<Pallet>> currentPositions() {
+        return positions;
+    }
+
+
     public boolean undo() {
         if (history.isEmpty()) {
             return false;
@@ -239,4 +295,7 @@ public class ReaddressingSession {
         }
         plannedOrder.removeIf(id -> !movedIds.contains(id));
     }
+
+
+
 }

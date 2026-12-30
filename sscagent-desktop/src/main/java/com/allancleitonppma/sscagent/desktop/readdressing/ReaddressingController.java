@@ -15,15 +15,13 @@ import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.layout.FlowPane;
+import com.allancleitonppma.sscagent.application.model.ReaddressingWorkspace;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Tela de reendereçamento: uma aba por câmara, ruas em
@@ -42,6 +40,8 @@ public class ReaddressingController {
     private Label warningLabel;
 
     private final Map<Tab, ReaddressingSession> sessions = new HashMap<>();
+    private ReaddressingWorkspace workspace;
+
 
     @FXML
     private ListView<String> movesList;
@@ -50,21 +50,28 @@ public class ReaddressingController {
     public void initialize() {
         reload();
         chamberTabs.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
-                    ReaddressingSession session = newTab == null ? null : sessions.get(newTab);
-                    if (session != null) {
-                        refreshMoves(session);
-                    }
+
+            if (workspace != null) {
+
+                refreshMoves();
+
+            }
+
         });
 
         chamberTabs.setOnKeyPressed(event -> {
-            if (event.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
-                ReaddressingSession session = currentSession();
-                if (session != null) {
-                    java.util.Set<ChamberView.PositionKey> suspended =
-                            session.suspendedPositions();
-                    session.clearSuspended();
-                    suspended.forEach(key -> refreshCells(session, key, key));
-                }
+            if (event.getCode() == javafx.scene.input.KeyCode.ESCAPE
+                    && workspace != null) {
+                java.util.Map<ReaddressingSession,
+                        java.util.Set<ChamberView.PositionKey>> suspended =
+                        new HashMap<>();
+                workspace.sessions().forEach(session ->
+                        suspended.put(session,
+                                workspace.suspendedPositions(session)));
+                workspace.clearSuspended();
+                suspended.forEach((session, keys) ->
+                        keys.forEach(key ->
+                                refreshCells(session, key, key)));
             }
         });
     }
@@ -133,6 +140,8 @@ public class ReaddressingController {
             chamberTabs.getTabs().add(tab);
         }
 
+        workspace = new ReaddressingWorkspace(new ArrayList<>(sessions.values()));
+
         int outside = views.stream()
                 .mapToInt(view -> view.outsideLayout().size())
                 .max()
@@ -154,10 +163,10 @@ public class ReaddressingController {
             StreetView streetView = new StreetView();
 
             streetView.show(street, session, (from, to) -> {
-                boolean done = session.moveOrSwap(from, to);
+                boolean done = workspace.moveOrSwap(session, from, to);
                 if (done) {
                     refreshCells(session, from, to);
-                    refreshMoves(session);
+                    refreshMoves();
                 }
                 return done;
             }, (key, ctrl) -> onCellClicked(session, key, ctrl));
@@ -180,28 +189,20 @@ public class ReaddressingController {
     private void onCellClicked(ReaddressingSession session,
                                ChamberView.PositionKey key, boolean ctrl) {
         if (ctrl) {
-            if (session.toggleSuspended(key)) {
+            if (workspace.toggleSuspended(session, key)) {
                 refreshCells(session, key, key);
             }
             return;
         }
-        ChamberView.PositionKey from = session.dropSuspended(key);
+        ReaddressingWorkspace.Suspended from =
+                workspace.dropSuspended(session, key);
         if (from != null) {
-            refreshCells(session, from, key);
-            refreshMoves(session);
+            refreshCells(from.session(), from.key(), from.key());
+            refreshCells(session, key, key);
+            refreshMoves();
         }
     }
-   /* private void refreshTab(ReaddressingSession session) {
-        sessions.forEach((tab, candidate) -> {
-            if (candidate == session) {
-                double scrollValue = tab.getContent() instanceof ScrollPane old
-                        ? old.getVvalue() : 0;
-                ScrollPane rebuilt = buildStreets(session);
-                rebuilt.setVvalue(scrollValue);
-                tab.setContent(rebuilt);
-            }
-        });
-    }*/
+
 
     private void refreshCells(ReaddressingSession session,
                               ChamberView.PositionKey from,
@@ -217,7 +218,8 @@ public class ReaddressingController {
                     cell.show(key, session.palletsAt(key));
                     cell.markMoved(session.movedPositions().contains(key));
 
-                    cell.markSuspended(session.suspendedPositions().contains(key));
+                    //cell.markSuspended(session.suspendedPositions().contains(key));
+                    cell.markSuspended(workspace.suspendedPositions(session).contains(key));
                 }
             }
         }
@@ -225,27 +227,34 @@ public class ReaddressingController {
 
     @FXML
     public void onUndoAction() {
-        ReaddressingSession session = currentSession();
-        if (session == null) {
+        if (workspace == null) {
             return;
         }
-        java.util.Set<ChamberView.PositionKey> before =
-                session.movedPositions();
-        if (session.undo()) {
-            refreshMoved(session, before);
+        java.util.Map<ReaddressingSession,
+                java.util.Set<ChamberView.PositionKey>> before =
+                movedBySession();
+        if (workspace.undo()) {
+            refreshMoved(before);
         }
     }
 
     @FXML
     public void onClearAction() {
-        ReaddressingSession session = currentSession();
-        if (session == null) {
+        if (workspace == null) {
             return;
         }
-        java.util.Set<ChamberView.PositionKey> before =
-                session.movedPositions();
-        session.clear();
-        refreshMoved(session, before);
+        Map<ReaddressingSession, Set<ChamberView.PositionKey>> before = movedBySession();
+        workspace.clear();
+        refreshMoved(before);
+    }
+
+    private Map<ReaddressingSession, Set<ChamberView.PositionKey>> movedBySession() {
+
+        Map<ReaddressingSession, Set<ChamberView.PositionKey>> moved = new HashMap<>();
+
+        workspace.sessions().forEach(session -> moved.put(session, session.movedPositions()));
+
+        return moved;
     }
 
     private ReaddressingSession currentSession() {
@@ -253,51 +262,41 @@ public class ReaddressingController {
         return tab == null ? null : sessions.get(tab);
     }
 
-    private void refreshMoved(ReaddressingSession session,
-                              java.util.Set<ChamberView.PositionKey> before) {
-        java.util.Set<ChamberView.PositionKey> keys =
-                new java.util.HashSet<>(before);
-        keys.addAll(session.movedPositions());
-        for (ChamberView.PositionKey key : keys) {
-            for (StreetView streetView
-                    : streetsBySession.getOrDefault(session, List.of())) {
-                PositionCellView cell = streetView.cell(key);
-                if (cell != null) {
-                    cell.show(key, session.palletsAt(key));
-                    cell.markMoved(session.movedPositions().contains(key));
-                }
-            }
-        }
-        refreshMoves(session);
+    private void refreshMoved(Map<ReaddressingSession, Set<ChamberView.PositionKey>> before) {
+        before.forEach((session, keysBefore) -> {
+            java.util.Set<ChamberView.PositionKey> keys = new HashSet<>(keysBefore);
+            keys.addAll(session.movedPositions());
+            keys.forEach(key -> refreshCells(session, key, key));
+        });
+        refreshMoves();
     }
 
-    private void refreshMoves(ReaddressingSession session) {
-        movesList.getItems().setAll(session.moves().stream()
-                .map(move -> move.productCode() + " · palete "
-                        + move.palletId() + "\n"
-                        + move.fromAddress() + " → " + move.toAddress())
-                .toList());
-        statusLabel.setText(session.moves().size()
-                + " movimento(s) planejado(s)");
+    private void refreshMoves() {
+        movesList.getItems().setAll(workspace.moves().stream().map(
+                move -> move.productCode() + " · palete " + move.palletId() + "\n" + move.fromAddress() + " → " + move.toAddress()
+                ).toList());
+        statusLabel.setText(workspace.moves().size() + " movimento(s) planejado(s)");
     }
 
     @FXML
     public void onReportAction() {
-        ReaddressingSession session = currentSession();
-        if (session == null || session.moves().isEmpty()) {
+
+        if (workspace == null || workspace.moves().isEmpty()) {
             statusLabel.setText("Nenhum movimento para relatar");
             return;
         }
         try {
-            String report = new ReaddressingReportFormatter().format(
-                    session.view().chamber().name(), session.moves());
+            String report = new ReaddressingReportFormatter().format("Todas as câmaras", workspace.moves());
+
             Path dir = Path.of("Impressao");
             Files.createDirectories(dir);
+
             String fileName = "reenderecamento-"
-                    + session.view().chamber().code() + "-"
+                    + "geral" + "-"
                     + LocalDateTime.now().format(
                     DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
                     + ".txt";
+
             Path file = dir.resolve(fileName);
             Files.writeString(file, report);
             statusLabel.setText("Relatório gerado: " + file);
