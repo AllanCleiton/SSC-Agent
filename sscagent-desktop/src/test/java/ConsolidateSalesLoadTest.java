@@ -5,6 +5,7 @@ import com.allancleitonppma.sscagent.domain.model.entities.orderEntities.OrderPr
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -53,7 +54,7 @@ class ConsolidateSalesLoadTest {
                         item("1", 50, CLIENTE_SEM_REGRA),
                         item("2", 30, null),
                         item("3", 10, CLIENTE_COM_REGRA)),
-                Set.of(CLIENTE_COM_REGRA));
+                Map.of(CLIENTE_COM_REGRA, "CLIENTE COM REGRA"));
 
         assertEquals(2, resultado.size());
         assertEquals(80.0, porCliente(resultado, null).getNeed());
@@ -68,7 +69,7 @@ class ConsolidateSalesLoadTest {
                         item("1", 6, CLIENTE_COM_REGRA),
                         item("2", 4, CLIENTE_COM_REGRA),
                         item("3", 80, null)),
-                Set.of(CLIENTE_COM_REGRA));
+                Map.of(CLIENTE_COM_REGRA, "CLIENTE COM REGRA"));
 
         assertEquals(2, resultado.size());
         OrderPreview doCliente = porCliente(resultado, CLIENTE_COM_REGRA);
@@ -83,7 +84,7 @@ class ConsolidateSalesLoadTest {
                 List.of(
                         item("1", 40, CLIENTE_SEM_REGRA),
                         item("2", 40, 88888L)),
-                Set.of(CLIENTE_COM_REGRA));
+                Map.of(CLIENTE_COM_REGRA, "CLIENTE COM REGRA"));
 
         assertEquals(1, resultado.size());
         assertEquals(80.0, resultado.get(0).getNeed());
@@ -105,7 +106,7 @@ class ConsolidateSalesLoadTest {
 
         // Conjunto vazio ou null na sobrecarga nova: idem.
         assertEquals(1, ConsolidateSalesLoad.consolidate(
-                null, null, itens, Set.of()).size());
+                null, null, itens, Map.of()).size());
         assertEquals(1, ConsolidateSalesLoad.consolidate(
                 null, null, itens, null).size());
     }
