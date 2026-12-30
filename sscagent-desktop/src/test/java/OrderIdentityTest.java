@@ -8,6 +8,7 @@ import com.allancleitonppma.sscagent.domain.model.entities.pickingEntities.Inter
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -48,7 +49,7 @@ class OrderIdentityTest {
                         item("1", 4, 111L, "PAC = 7", null, 20),
                         item("2", 5, 222L, "PAC = 7", null, 20),
                         item("3", 6, 333L, "PAC = 7", null, 20)),
-                Set.of());
+                Map.of());
 
         assertEquals(1, resultado.size());
         assertEquals(60, resultado.get(0).getNeed());
@@ -68,7 +69,7 @@ class OrderIdentityTest {
                 List.of(
                         item("1", 4, 30895L, "PAC = 7", "frango c/ 7", 20),
                         item("2", 5, 222L, "PAC = 7", null, 20)),
-                Set.of(30895L));
+                Map.of(30895L, "CLIENTE COM REGRA"));
 
         assertEquals(1, resultado.size());
         assertEquals(40, resultado.get(0).getNeed());
@@ -84,7 +85,7 @@ class OrderIdentityTest {
                         item("2", 5, 222L, null, "frango c/ 7", 20),
                         item("3", 6, 30895L, null, "frango c/ 7", 20),
                         item("4", 7, 333L, null, "frango c/ 8", 20)),
-                Set.of(30895L));
+                Map.of(30895L, "CLIENTE COM REGRA"));
 
         // Mesmo texto junta os três primeiros, inclusive o cliente
         // com regra; texto diferente fica em outra linha.
@@ -109,7 +110,7 @@ class OrderIdentityTest {
                         item("2", 5, 30895L, null, null, 20),
                         item("3", 6, 222L, null, null, 20),
                         item("4", 7, 333L, null, null, 20)),
-                Set.of(30895L));
+                Map.of(30895L, "CLIENTE COM REGRA"));
 
         // Mesmo cliente com regra junta as sequências dele; os
         // genéricos juntam entre si.
@@ -130,7 +131,7 @@ class OrderIdentityTest {
                         item("1", 4, 111L, "PAC = 7", null, 20),
                         item("2", 5, 222L, "PAC = 8", null, 20),
                         item("3", 6, 333L, null, null, 20)),
-                Set.of());
+                Map.of());
 
         assertEquals(3, resultado.size());
     }
