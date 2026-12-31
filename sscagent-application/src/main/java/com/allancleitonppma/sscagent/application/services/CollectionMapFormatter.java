@@ -7,11 +7,7 @@ import com.allancleitonppma.sscagent.domain.model.entities.productEntities.Stock
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Address;
 import com.allancleitonppma.sscagent.domain.model.entities.stockEntities.Pallet;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
@@ -302,12 +298,13 @@ public class CollectionMapFormatter {
         String previousZone = null;
         boolean first = true;
         for (SpecialLine line : lines) {
+
             line.positions.sort(Comparator
                     .comparingInt(Position::level)
                     .thenComparing(Position::module,
                             Comparator.nullsLast(String::compareTo)));
-            String validity = !showValidity || line.validity == null
-                    ? "" : "  val. " + line.validity;
+
+            String validity = !showValidity || line.validity == null ? "" : "  val. " + line.validity;
 
             if (first) {
                 appendWrapped(text, String.format("%-10s %-7s Cam %d  Rua %d = ",
@@ -708,26 +705,42 @@ public class CollectionMapFormatter {
             totalByCode.merge(line.code, line.boxes, Integer::sum);
         }
 
-        java.util.Set<String> shownCodes = new java.util.HashSet<>();
+        Map<String, Integer> streetsByCode = new LinkedHashMap<>();
+
         for (SectionLine line : lines) {
+
+            streetsByCode.merge(line.code, 1, Integer::sum);
+
+        }
+
+        String previousCode = null;
+
+
+        for (SectionLine line : lines) {
+
             line.positions.sort(Comparator
-                    .comparingInt(Position::level)
-                    .thenComparing(Position::module,
-                            Comparator.nullsLast(String::compareTo)));
+                    .comparing((Position position) -> position.text().contains("->"))
+                    .thenComparingInt(Position::level)
+                    .thenComparing(Position::module, Comparator.nullsLast(String::compareTo))
+            );
 
-            String positions = String.join(" ",
-                    line.positions.stream().map(Position::text).toList());
-            String location = "Cam " + numberIn(line.zone)
-                    + "  Rua " + numberIn(line.street)
-                    + " = " + positions;
+            String positions = String.join(" ", line.positions.stream().map(Position::text).toList());
 
-            if (shownCodes.contains(line.code)) {
+            String location = String.format("Cam %d  Rua %-2d = %s", numberIn(line.zone), numberIn(line.street), positions);
+
+            if (previousCode != null && !previousCode.equals(line.code) && streetsByCode.get(previousCode) > 1) {
+
+                text.append(System.lineSeparator());
+
+            }
+
+            if (line.code.equals(previousCode)) {
                 text.append(" ".repeat(19)).append(location);
             } else {
-                text.append(String.format("%-10s %-7s %s",
-                        line.code, totalByCode.get(line.code) + "cx", location));
-                shownCodes.add(line.code);
+                text.append(String.format("%-10s %-7s %s", line.code, totalByCode.get(line.code) + "cx", location));
             }
+
+            previousCode = line.code;
             text.append(System.lineSeparator());
         }
     }
