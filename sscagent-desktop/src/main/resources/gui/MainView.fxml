@@ -12,6 +12,13 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.SeparatorMenuItem?>
+<?import javafx.scene.layout.StackPane?>
+
+
 <BorderPane minHeight="560.0" minWidth="880.0" prefHeight="560.0" prefWidth="880.0" stylesheets="@../css/style.css" xmlns="http://javafx.com/javafx/21.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.MainViewController">
         <!-- =====================================================
          TOPO
@@ -37,12 +44,49 @@
                 </HBox>
             </HBox>
 
+            <!--MENU BAR NOVO      30/12/2026-->
+            <MenuBar styleClass="pickwave-menu-bar" stylesheets="@../css/menubar.css">
+                <menus>
+                    <Menu text="Gestão">
+                        <items>
+                            <MenuItem text="Reendereçamento" onAction="#onOpenReaddressing"/>
+                            <MenuItem text="Estoque (em breve)" disable="true"/>
+                            <MenuItem text="Rastreabilidade (em breve)" disable="true"/>
+                        </items>
+                    </Menu>
+                    <Menu text="Carregamentos">
+                        <items>
+                            <MenuItem text="Ordem de carga" onAction="#onOpenOrderCharge"/>
+                            <MenuItem text="Mapa de coleta" onAction="#onOpenCollectMap"/>
+                            <SeparatorMenuItem/>
+                            <MenuItem text="Expedir (em breve)" disable="true"/>
+                            <MenuItem text="Receber (em breve)" disable="true"/>
+                            <MenuItem text="Devoluções (em breve)" disable="true"/>
+                        </items>
+                    </Menu>
+                    <Menu text="Configuração">
+                        <items>
+                            <MenuItem text="Condições de clientes" onAction="#onOpenClientConditions"/>
+                            <MenuItem text="Categorias de produtos" onAction="#onOpenProductCategories"/>
+                            <MenuItem text="Configuração de picking" onAction="#onOpenPickingConfig"/>
+                            <MenuItem text="Perfis de coleta" onAction="#onOpenCollectionProfiles"/>
+                        </items>
+                    </Menu>
+                    <Menu text="Ajuda">
+                        <items>
+                            <MenuItem text="Sobre" onAction="#loadAbout"/>
+                            <MenuItem text="Suporte (em breve)" disable="true"/>
+                        </items>
+                    </Menu>
+                </menus>
+            </MenuBar>
+
             <!-- CABEÇALHO -->
             <HBox styleClass="header">
 
                 <VBox HBox.hgrow="ALWAYS">
-                    <Label styleClass="title" text="SSC AGENT" />
-                    <Label styleClass="subtitle" text="Sistema de Separação de Carga" />
+                    <Label styleClass="title" text="PickWave System" />
+                    <Label styleClass="subtitle" text="Separação de carga por onda" />
                 </VBox>
             <HBox alignment="CENTER" spacing="10.0">
                <children>
@@ -65,44 +109,14 @@
          CENTRO
          ===================================================== -->
     <center>
-        <TabPane fx:id="tabPaneMain" stylesheets="@../css/TabViewOrderCharger.css" tabClosingPolicy="UNAVAILABLE" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
-            <!--Aba Ordem de Carga-->
-            <Tab fx:id="tabOrderCharge" text="Ordem de Carga">
 
-            </Tab>
+        <StackPane styleClass="main-background">
 
-            <!--Aba Mapa de Coleta-->
-            <Tab fx:id="tabCollectMap" onSelectionChanged="#onSelectCollectMap" text="Mapa de coleta">
-                <content>
-                    <AnchorPane />
-                </content>
-            </Tab>
+            <TabPane fx:id="tabPaneMain" stylesheets="@../css/TabViewOrderCharger.css"
+                     tabClosingPolicy="ALL_TABS" styleClass="main-tabs"/>
 
-            <Tab fx:id="tabClientConditions"
-                 onSelectionChanged="#onSelectClientConditions"
-                 text="Condições de clientes">
-                <content>
-                    <AnchorPane />
-                </content>
-            </Tab>
+        </StackPane>
 
-            <Tab fx:id="tabProductCategories"
-                 text="Categorias de produtos"
-                 onSelectionChanged="#onSelectProductCategories"/>
-
-            <Tab fx:id="tabPickingConfig"
-                 text="Configurações de picking"
-                 onSelectionChanged="#onSelectPickingConfig"/>
-
-            <Tab fx:id="tabCollectionProfiles"
-                 text="Perfis de coleta"
-                 onSelectionChanged="#onSelectCollectionProfiles"/>
-
-            <Tab fx:id="tabReaddressing"
-                 text="Reendereçamento"
-                 onSelectionChanged="#onSelectReaddressing"/>
-
-        </TabPane>
     </center>
 
 

@@ -115,3 +115,39 @@
 .table-view .scroll-bar .thumb:hover {
     -fx-background-color: #697585;
 }
+
+
+.tab .tab-close-button {
+
+    -fx-background-color: #A9B2BD;
+
+    -fx-padding: 4px;
+
+    -fx-cursor: hand;
+
+    -fx-margin-left: 4px
+
+}
+
+.tab .tab-close-button:hover {
+
+    -fx-background-color: #FF6B6B;
+
+}
+
+.tab .tab-close-button:pressed {
+
+    -fx-background-color: #D64545;
+
+}
+
+
+.tab .tab-label {
+
+    -fx-text-fill: #A9B2BD;
+
+    -fx-font-size: 13px;
+
+    -fx-padding: 0 8px 0 0;
+
+}

@@ -13,7 +13,7 @@
    ========================================================= */
 
 .window-title-bar {
-    -fx-background-color: #17202A;
+    -fx-background-color: #111418;
     -fx-pref-height: 34px;
     -fx-min-height: 34px;
     -fx-max-height: 34px;
@@ -453,3 +453,23 @@
 }
 
 
+.main-background {
+    -fx-background-color: #00021D;
+    -fx-background-image: url("../img/fundoo.png");
+    -fx-background-size: contain;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+
+}
+
+.main-tabs {
+    -fx-background-color: transparent;
+}
+
+.main-tabs > .tab-header-area {
+    -fx-background-color: transparent;
+}
+
+.main-tabs > .tab-content-area {
+    -fx-background-color: transparent;
+}

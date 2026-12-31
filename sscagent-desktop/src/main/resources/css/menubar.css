@@ -1,0 +1,120 @@
+/* =========================================================
+
+   PICKWAVE SYSTEM - BARRA DE MENUS
+
+   Estilo exclusivo da MenuBar da MainView.
+   ========================================================= */
+
+.pickwave-menu-bar {
+
+    -fx-background-color: #1E2329;
+
+    -fx-padding: 2px 8px;
+
+    -fx-border-color: #3B444F;
+
+    -fx-border-width: 0 0 1px 0;
+
+}
+
+.pickwave-menu-bar .label {
+
+    -fx-text-fill: #E8EDF2;
+
+    -fx-font-size: 13px;
+
+}
+
+.pickwave-menu-bar .menu {
+
+    -fx-padding: 4px 10px;
+
+    -fx-background-radius: 4px;
+
+}
+
+.pickwave-menu-bar .menu:hover,
+.pickwave-menu-bar .menu:showing {
+
+    -fx-background-color: #55595d;
+
+}
+
+.pickwave-menu-bar .menu:hover .label,
+.pickwave-menu-bar .menu:showing .label {
+
+    -fx-text-fill: #E8EDF2;
+
+}
+
+.context-menu {
+
+    -fx-background-color: #252B32;
+
+    -fx-background-radius: 6px;
+
+    -fx-border-color: #3B444F;
+
+    -fx-border-radius: 6px;
+
+    -fx-padding: 4px;
+
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 12, 0, 0, 4);
+
+}
+
+.menu-item {
+
+    -fx-padding: 7px 18px;
+
+    -fx-background-radius: 4px;
+
+}
+
+.menu-item .label {
+
+    -fx-text-fill: #DCE2E8;
+
+    -fx-font-size: 13px;
+
+}
+
+.menu-item:hover,
+.menu-item:focused {
+
+    -fx-background-color: #344150;
+
+}
+
+.menu-item:hover .label,
+.menu-item:focused .label {
+
+    -fx-text-fill: white;
+
+}
+
+.menu-item:disabled {
+
+    -fx-opacity: 0.45;
+
+}
+
+.menu-item:disabled .label {
+
+    -fx-text-fill: #8FA3B5;
+
+}
+
+.separator-menu-item {
+
+    -fx-padding: 4px 10px;
+
+}
+
+.separator-menu-item .line {
+
+    -fx-border-color: #3B444F;
+
+    -fx-border-width: 1px 0 0 0;
+
+}

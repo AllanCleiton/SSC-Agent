@@ -1,16 +1,17 @@
 package com.allancleitonppma.sscagent.desktop.controller;
 
+import com.allancleitonppma.sscagent.desktop.alerts.ErrorAlert;
 import com.allancleitonppma.sscagent.desktop.enums.ResizeDirection;
 import com.allancleitonppma.sscagent.desktop.util.DataMode;
 import com.allancleitonppma.sscagent.desktop.util.ExternalStockFactory;
-import com.allancleitonppma.sscagent.desktop.util.MirrorRefreshService;
+
 import com.allancleitonppma.sscagent.desktop.util.RefreshDbFlow;
 import com.allancleitonppma.sscagent.infrastructure.config.LastVisitedPalletStore;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.scene.Cursor;
-import javafx.scene.Node;
+
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -29,39 +30,34 @@ import java.util.ResourceBundle;
 
 
 public class MainViewController implements Initializable {
-    @FXML
-    public Tab tabOrderCharge;
+
+    /** INICIO BLOCO DO NOVO COMPORTAMENTO DA TELA PRINCIPAL*/
     @FXML
     private ComboBox<String> comboBoxDataMode;
-    @FXML
-    private Tab tabCollectMap;
+
     @FXML
     private TabPane tabPaneMain;
-    @FXML
-    private Tab tabClientConditions;
-
-    @FXML
-    private Tab tabProductCategories;
-
-    @FXML
-    private Tab tabPickingConfig;
-
-    @FXML
-    private Tab tabCollectionProfiles;
 
     @FXML
     private Button btnRefreshDb;
 
-    @FXML
+    private Tab tabOrderCharge;
+
+    private Tab tabCollectMap;
+
+    private Tab tabClientConditions;
+
+    private Tab tabProductCategories;
+
+    private Tab tabPickingConfig;
+
+    private Tab tabCollectionProfiles;
+
     private Tab tabReaddressing;
 
-    private CollectionProfilesController collectionProfilesController;
+    private Tab tabAbout;
+    /** fIM BLOCO DO NOVO COMPORTAMENTO DA TELA PRINCIPAL*/
 
-    private PickingConfigController pickingConfigController;
-
-    private ProductCategoriesController productCategoriesController;
-
-    private ClientConditionsController clientConditionsController;
 
     private OrderChargeFileController orderChargeFileController;
 
@@ -97,14 +93,6 @@ public class MainViewController implements Initializable {
     private double initialStageHeight;
 
 
-    @FXML
-    public void onSelectCollectMap() throws IOException {
-        if (mapCollectController == null) {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/MapCollectView.fxml"));
-            tabCollectMap.setContent(loader.load());
-            mapCollectController = loader.getController();
-        }
-    }
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
@@ -318,8 +306,7 @@ public class MainViewController implements Initializable {
         comboBoxDataMode.getItems().add("Arquivo");
         comboBoxDataMode.getItems().add("Banco de dados");
         comboBoxDataMode.getSelectionModel().selectFirst();
-        //CARREGANDO O CONTEUDO DA ABA ORDEM DE CARGA
-        loadOrderChargeView(comboBoxDataMode.getValue());
+
 
 
         comboBoxDataMode.getSelectionModel()
@@ -333,8 +320,13 @@ public class MainViewController implements Initializable {
                         DataMode.setDatabaseMode(banco);
                         btnRefreshDb.setVisible(banco);
                         btnRefreshDb.setManaged(banco);
-                        //CARREGANDO O CONTEUDO DA ABA ORDEM DE CARGA
-                        loadOrderChargeView(newValue);
+
+                        if (tabOrderCharge != null) {
+
+                            loadOrderChargeView(newValue);
+
+                        }
+
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
@@ -345,30 +337,22 @@ public class MainViewController implements Initializable {
 
     }
 
-
-    private Node loadView(String absoluteName) throws IOException {
-
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource(absoluteName)
-            );
-
-            return loader.load();
-    }
-
     private void loadOrderChargeView(String mode) throws IOException {
         FXMLLoader loader = new FXMLLoader(getClass().getResource(setDataModel(mode)));
         tabOrderCharge.setContent(loader.load());
         orderChargeFileController = loader.getController();
         orderChargeFileController.setOnMapsGenerated(this::showGeneratedMaps);
+
     }
 
     private void showGeneratedMaps(List<PickingMap> maps) {
         try {
-            onSelectCollectMap();
+            onOpenCollectMap();
+
             mapCollectController.showMaps(maps);
-            tabPaneMain.getSelectionModel().select(tabCollectMap);
         } catch (IOException e) {
-            e.printStackTrace();
+            ErrorAlert.showError("Erro ao abrir o mapa de coleta",
+                    "Não foi possível abrir a tela do mapa de coleta.", e);
         }
     }
 
@@ -387,13 +371,21 @@ public class MainViewController implements Initializable {
 
     @FXML
     private void loadAbout() throws IOException {
-        FXMLLoader loader = new FXMLLoader(
-                getClass().getResource("/gui/About.fxml")
-        );
 
-        Tab aboutTab = loader.load();
+        if (tabAbout == null) {
 
-        tabPaneMain.getTabs().add(aboutTab);
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/About.fxml"));
+
+            tabAbout = loader.load();
+
+            tabAbout.setClosable(true);
+
+            tabAbout.setOnClosed(event -> tabAbout = null);
+
+        }
+
+        openTab(tabAbout);
+
     }
 
     //============================================================================
@@ -493,63 +485,6 @@ public class MainViewController implements Initializable {
     }
 
 
-    @FXML
-    public void onSelectClientConditions() throws IOException {
-        if (clientConditionsController == null) {
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/gui/ClientConditionsView.fxml")
-            );
-
-            tabClientConditions.setContent(loader.load());
-            clientConditionsController = loader.getController();
-        }
-    }
-
-    @FXML
-    public void onSelectProductCategories() throws IOException {
-
-        if (productCategoriesController == null) {
-
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/gui/ProductCategoriesView.fxml")
-            );
-
-            tabProductCategories.setContent(loader.load());
-
-            productCategoriesController = loader.getController();
-        }
-    }
-
-    @FXML
-    private void onSelectPickingConfig() throws IOException {
-
-        if (!tabPickingConfig.isSelected()) {
-            return;
-        }
-
-        if (pickingConfigController == null) {
-
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/gui/PickingConfigView.fxml")
-            );
-
-            tabPickingConfig.setContent(loader.load());
-
-            pickingConfigController = loader.getController();
-        }
-    }
-
-    @FXML
-    public void onSelectCollectionProfiles() throws IOException {
-        if (collectionProfilesController == null) {
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/gui/CollectionProfilesView.fxml"));
-
-            tabCollectionProfiles.setContent(loader.load());
-            collectionProfilesController = loader.getController();
-        }
-    }
-
 
     /**
      * Refresh forçado do espelho: sem banco da empresa conectado,
@@ -573,17 +508,185 @@ public class MainViewController implements Initializable {
         }
     }
 
+   //* INICIO BLOCO DE METODOS NOVOS NO NOVO VISUAL DA TELA*/
+   private Tab newClosableTab(String title, Runnable onDestroy) {
+
+       Tab tab = new Tab(title);
+
+       tab.setClosable(true);
+
+       tab.setOnClosed(event -> onDestroy.run());
+
+       return tab;
+
+   }
+
+    private void openTab(Tab tab) {
+
+        if (!tabPaneMain.getTabs().contains(tab)) {
+
+            tabPaneMain.getTabs().add(tab);
+
+        }
+
+        tabPaneMain.getSelectionModel().select(tab);
+
+    }
+
     @FXML
-    public void onSelectReaddressing() throws IOException {
+    public void onOpenOrderCharge() throws IOException {
 
-        if (tabReaddressing.getContent() == null) {
+        if (tabOrderCharge == null) {
 
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/gui/readdressing/ReaddressingView.fxml"));
+            tabOrderCharge = newClosableTab("Ordem de Carga", () -> {
+
+                tabOrderCharge = null;
+
+                orderChargeFileController = null;
+
+            });
+
+            loadOrderChargeView(comboBoxDataMode.getValue());
+
+        }
+
+        openTab(tabOrderCharge);
+
+    }
+
+    @FXML
+    public void onOpenCollectMap() throws IOException {
+
+        if (tabCollectMap == null) {
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/MapCollectView.fxml"));
+
+            tabCollectMap = newClosableTab("Mapa de coleta", () -> {
+
+                tabCollectMap = null;
+
+                mapCollectController = null;
+
+            });
+
+            tabCollectMap.setContent(loader.load());
+
+            mapCollectController = loader.getController();
+
+        }
+
+        openTab(tabCollectMap);
+
+    }
+
+    @FXML
+    public void onOpenClientConditions() throws IOException {
+
+        if (tabClientConditions == null) {
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/ClientConditionsView.fxml"));
+
+            tabClientConditions = newClosableTab("Condições de clientes", () -> {
+
+                tabClientConditions = null;
+
+
+            });
+
+            tabClientConditions.setContent(loader.load());
+
+
+        }
+
+        openTab(tabClientConditions);
+
+    }
+
+    @FXML
+    public void onOpenProductCategories() throws IOException {
+
+        if (tabProductCategories == null) {
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/ProductCategoriesView.fxml"));
+
+            tabProductCategories = newClosableTab("Categorias de produtos", () -> {
+
+                tabProductCategories = null;
+
+
+            });
+
+            tabProductCategories.setContent(loader.load());
+
+
+        }
+
+        openTab(tabProductCategories);
+
+    }
+
+    @FXML
+    public void onOpenPickingConfig() throws IOException {
+
+        if (tabPickingConfig == null) {
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/PickingConfigView.fxml"));
+
+            tabPickingConfig = newClosableTab("Configurações de picking", () -> {
+
+                tabPickingConfig = null;
+
+            });
+
+            tabPickingConfig.setContent(loader.load());
+
+
+        }
+
+        openTab(tabPickingConfig);
+
+    }
+
+    @FXML
+    public void onOpenCollectionProfiles() throws IOException {
+
+        if (tabCollectionProfiles == null) {
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/CollectionProfilesView.fxml"));
+
+            tabCollectionProfiles = newClosableTab("Perfis de coleta", () -> {
+
+                tabCollectionProfiles = null;
+
+
+            });
+
+            tabCollectionProfiles.setContent(loader.load());
+
+
+
+        }
+
+        openTab(tabCollectionProfiles);
+
+    }
+
+    @FXML
+    public void onOpenReaddressing() throws IOException {
+
+        if (tabReaddressing == null) {
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/readdressing/ReaddressingView.fxml"));
+
+            tabReaddressing = newClosableTab("Reendereçamento", () -> tabReaddressing = null);
 
             tabReaddressing.setContent(loader.load());
 
         }
 
+        openTab(tabReaddressing);
+
     }
+
+    //* FIM BLOCO DE METODOS NOVOS NO NOVO VISUAL DA TELA*/
 }
