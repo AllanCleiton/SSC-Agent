@@ -18,7 +18,6 @@ import tools.jackson.databind.deser.std.StdDeserializer;
 import tools.jackson.databind.ser.std.StdSerializer;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -66,7 +65,7 @@ public class CollectionProfileLoader {
         public int wholesaleMinValidityNumerator;
         public int wholesaleMinValidityDenominator;
         public int maxMovement;
-        public int streetChangePercent;
+        public int dangerMarginPercent;
         public int wholesaleMinBoxes;
         public double wholesaleMinPercent;
         public boolean searchByIndividualBoxes;
@@ -89,7 +88,7 @@ public class CollectionProfileLoader {
             this.wholesaleMinValidityNumerator = profile.getWholesaleMinValidityNumerator();
             this.wholesaleMinValidityDenominator = profile.getWholesaleMinValidityDenominator();
             this.maxMovement = profile.getMaxMovement();
-            this.streetChangePercent = profile.getStreetChangePercent();
+            this.dangerMarginPercent = profile.getDangerMarginPercent();
             this.wholesaleMinBoxes = profile.getWholesaleMinBoxes();
             this.wholesaleMinPercent = profile.getWholesaleMinPercent();
             this.searchByIndividualBoxes = profile.isSearchByIndividualBoxes();
@@ -102,7 +101,7 @@ public class CollectionProfileLoader {
             return new CollectionProfile(id, description, product,
                     retailMinValidityNumerator, retailMinValidityDenominator,
                     wholesaleMinValidityNumerator, wholesaleMinValidityDenominator,
-                    maxMovement, streetChangePercent,
+                    maxMovement, dangerMarginPercent,
                     wholesaleMinBoxes, wholesaleMinPercent,
                     searchByIndividualBoxes, searchByPallet,
                     activationMode, triggers);

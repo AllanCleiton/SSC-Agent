@@ -297,8 +297,7 @@ public class CollectionMapFormatter {
         lines.sort(Comparator
                 .comparingInt((SpecialLine line) -> numberIn(line.zone))
                 .thenComparingInt(line -> numberIn(line.street))
-                .thenComparing(line -> line.validity,
-                        Comparator.nullsLast(String::compareTo)));
+                .thenComparing(line -> line.validity, Comparator.nullsLast(String::compareTo)));
 
         String previousZone = null;
         boolean first = true;
@@ -692,9 +691,12 @@ public class CollectionMapFormatter {
         }
 
         lines.sort(Comparator
-                .comparingInt((SectionLine line) -> numberIn(line.zone))
-                .thenComparingInt(line -> numberIn(line.street))
-                .thenComparing(line -> line.code));
+
+                .comparing((SectionLine line) -> line.code)
+
+                .thenComparingInt(line -> numberIn(line.zone))
+
+                .thenComparingInt(line -> numberIn(line.street)));
 
         if (!text.isEmpty()) {
             text.append(System.lineSeparator());

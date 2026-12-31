@@ -140,9 +140,9 @@
                                                GridPane.columnIndex="1"
                                                GridPane.rowIndex="0"/>
 
-                                    <Label text="Troca de rua (%)"
+                                    <Label text="Margem de perigo (%)"
                                            GridPane.rowIndex="1"/>
-                                    <TextField fx:id="txtStreetChangePercent"
+                                    <TextField fx:id="txtDangerMarginPercent"
                                                GridPane.columnIndex="1"
                                                GridPane.rowIndex="1"/>
 

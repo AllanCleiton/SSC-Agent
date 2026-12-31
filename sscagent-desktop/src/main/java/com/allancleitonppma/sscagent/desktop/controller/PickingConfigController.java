@@ -15,7 +15,7 @@ import java.util.Optional;
 public class PickingConfigController {
 
     @FXML private TextField txtMaxMovement;
-    @FXML private TextField txtStreetChangePercent;
+    @FXML private TextField txtDangerMarginPercent;
 
     @FXML private TextField txtWholesaleMinBoxes;
     @FXML private TextField txtWholesaleMinPercent;
@@ -45,7 +45,7 @@ public class PickingConfigController {
                 (obs, oldValue, newValue) -> markDirty()
         );
 
-        txtStreetChangePercent.textProperty().addListener(
+        txtDangerMarginPercent.textProperty().addListener(
                 (obs, oldValue, newValue) -> markDirty()
         );
 
@@ -116,8 +116,8 @@ public class PickingConfigController {
                 String.valueOf(config.getMaxMovement())
         );
 
-        txtStreetChangePercent.setText(
-                String.valueOf(config.getStreetChangePercent())
+        txtDangerMarginPercent.setText(
+                String.valueOf(config.getDangerMarginPercent())
         );
 
         txtWholesaleMinBoxes.setText(
@@ -151,8 +151,8 @@ public class PickingConfigController {
                 txtMaxMovement, "Máximo de movimentações"
         );
 
-        int streetChangePercent = parseInteger(
-                txtStreetChangePercent, "Percentual para troca de rua"
+        int dangerMarginPercent = parseInteger(
+                txtDangerMarginPercent, "Margem de perigo"
         );
 
         int wholesaleMinBoxes = parseInteger(
@@ -181,7 +181,7 @@ public class PickingConfigController {
 
         return new PickingConfig(
                 maxMovement,
-                streetChangePercent,
+                dangerMarginPercent,
                 wholesaleMinBoxes,
                 wholesaleMinPercent,
                 retailNumerator,

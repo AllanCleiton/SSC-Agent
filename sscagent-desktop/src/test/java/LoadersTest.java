@@ -40,7 +40,7 @@ class LoadersTest {
 
     @Test
     void pickingConfigRoundTrip() throws Exception {
-        PickingConfig original = new PickingConfig(7, 16, 100, 10.0, 1, 3, 2, 3);
+        PickingConfig original = new PickingConfig(7, 10, 100, 10.0, 1, 3, 2, 3);
         Path arquivo = tempDir.resolve("picking-config.json");
 
         PickingConfigLoader.save(arquivo, original);
@@ -48,7 +48,7 @@ class LoadersTest {
 
         assertEquals(original, lido);
         assertEquals(7, lido.getMaxMovement());
-        assertEquals(16, lido.getStreetChangePercent());
+        assertEquals(16, lido.getDangerMarginPercent());
     }
 
     @Test
@@ -112,30 +112,6 @@ class LoadersTest {
         // O mapa volta chaveado pelo nome da categoria (equals pelo nome).
         assertEquals(70, lida.getShippingConditions()
                 .get(new ProductCategory("Frangos", null)));
-    }
-
-    // ---------- exemplos embutidos ----------
-
-    @Test
-    void loadDefaultDosExemplos() throws Exception {
-        PickingConfig config = PickingConfigLoader.loadDefault();
-        assertEquals(7, config.getMaxMovement());
-        assertEquals(100, config.getWholesaleMinBoxes());
-
-        List<CollectionProfile> perfis = CollectionProfileLoader.loadDefault();
-        assertFalse(perfis.isEmpty());
-        assertTrue(perfis.stream().anyMatch(p -> "11046".equals(p.getProduct())));
-
-        List<ProductCategory> categorias = ProductCategoryLoader.loadDefault();
-        assertFalse(categorias.isEmpty());
-        assertTrue(categorias.stream()
-                .anyMatch(c -> c.getCategoryName().contains("Frangos")
-                        && Integer.valueOf(365).equals(c.getShelfLife())));
-
-        List<ClientCondition> clientes = ClientConditionLoader.loadDefault();
-        assertFalse(clientes.isEmpty());
-        assertTrue(clientes.stream()
-                .anyMatch(c -> c.getCustomerId() == 30895L));
     }
 
     // ---------- erro claro ----------

@@ -409,10 +409,7 @@ public class ClientStrategy implements PickingStrategy {
         }
 
         List<Candidate> planOrder = planOrder(eligible);
-        List<Candidate> selected = selectCandidates(planOrder,
-                occupiedPositions(loadedPallets),
-                normalizeOccupiedAddresses(occupiedAddresses),
-                requestedBoxes);
+        List<Candidate> selected = selectCandidates(planOrder, occupiedPositions(loadedPallets), normalizeOccupiedAddresses(occupiedAddresses), requestedBoxes, minimumDays);
         applyWholesaleSelection(requestedBoxes, selected, map);
     }
 
@@ -457,76 +454,35 @@ public class ClientStrategy implements PickingStrategy {
     }
 
     /**
-     * Ordem do plano: rua base (mais caixas elegíveis, empate menor
-     * câmara/rua), outras ruas pelo menos streetChangePercent da config
-     * mais velhas que o mais velho da base e demais ruas. Dentro de cada
-     * grupo, mais velho primeiro e, no empate, menos caixas.
+     * Ordem do plano: mais velho elegível primeiro, palete a palete,
+     * sem rua base. No empate de idade, menos caixas; depois
+     * endereço/ID só para a ordem ficar determinística.
      */
+
     private List<Candidate> planOrder(List<Candidate> eligible) {
-        Map<StreetKey, Integer> boxesByStreet = new HashMap<>();
-        for (Candidate candidate : eligible) {
-            boxesByStreet.merge(candidate.address.streetKey(),
-                    candidate.boxCount(), Integer::sum);
-        }
 
-        List<StreetKey> streets = new ArrayList<>(boxesByStreet.keySet());
-        streets.sort(Comparator
-                .comparingInt(StreetKey::chamber)
-                .thenComparingInt(StreetKey::street));
+        List<Candidate> planOrder = new ArrayList<>(eligible);
 
-        StreetKey baseStreet = null;
-        int baseBoxes = -1;
-        for (StreetKey street : streets) {
-            int boxes = boxesByStreet.get(street);
-            if (baseStreet == null || boxes > baseBoxes) {
-                baseStreet = street;
-                baseBoxes = boxes;
-            }
-        }
+        planOrder.sort(Comparator
 
-        int baseOldestDays = Integer.MAX_VALUE;
-        for (Candidate candidate : eligible) {
-            if (candidate.address.streetKey().equals(baseStreet)) {
-                baseOldestDays = Math.min(baseOldestDays, candidate.daysToExpire());
-            }
-        }
-        // Limite da troca de rua, da config: palete de outra rua só entra
-        // no grupo prioritário se for pelo menos streetChangePercent mais
-        // velho que o mais velho da rua base (16% -> 84% dos dias).
-        long streetChangeLimit = Math.floorDiv(
-                (100L - config.getStreetChangePercent()) * baseOldestDays, 100L);
-
-        List<Candidate> base = new ArrayList<>();
-        List<Candidate> olderOtherStreets = new ArrayList<>();
-        List<Candidate> others = new ArrayList<>();
-        for (Candidate candidate : eligible) {
-            if (candidate.address.streetKey().equals(baseStreet)) {
-                base.add(candidate);
-            } else if (candidate.daysToExpire() <= streetChangeLimit) {
-                olderOtherStreets.add(candidate);
-            } else {
-                others.add(candidate);
-            }
-        }
-
-        Comparator<Candidate> oldestFirst = Comparator
                 .comparingInt(Candidate::daysToExpire)
-                .thenComparingInt(Candidate::boxCount)
-                .thenComparing(candidate -> candidate.address.original())
-                .thenComparing(candidate -> candidate.pallet.getPalletID(),
-                        Comparator.nullsLast(String::compareTo));
-        base.sort(oldestFirst);
-        olderOtherStreets.sort(oldestFirst);
-        others.sort(oldestFirst);
 
-        List<Candidate> planOrder = new ArrayList<>(eligible.size());
-        planOrder.addAll(base);
-        planOrder.addAll(olderOtherStreets);
-        planOrder.addAll(others);
+                .thenComparingInt(Candidate::boxCount)
+
+                .thenComparing(candidate -> candidate.address.original())
+
+                .thenComparing(candidate -> candidate.pallet.getPalletID(),
+
+                        Comparator.nullsLast(String::compareTo)));
+
         for (int i = 0; i < planOrder.size(); i++) {
+
             planOrder.get(i).planIndex = i;
+
         }
+
         return planOrder;
+
     }
 
     /**
@@ -542,8 +498,16 @@ public class ClientStrategy implements PickingStrategy {
             List<Candidate> planOrder,
             Set<PositionKey> productOccupiedPositions,
             Set<String> occupiedAddresses,
-            int requestedBoxes
+            int requestedBoxes,
+            long minimumDays
     ) {
+        // Zona de perigo: até dangerMarginPercent acima do mínimo do
+
+        // cliente. Palete perigando é buscado independente da
+
+        // movimentação.
+        long dangerLimitDays = config.dangerLimitDays(minimumDays);
+
         Set<String> excludedAddresses = new HashSet<>();
         int plannedBoxes = 0;
         for (Candidate candidate : planOrder) {
@@ -564,11 +528,16 @@ public class ClientStrategy implements PickingStrategy {
                 if (selectedPallets.contains(candidate.pallet)) {
                     continue;
                 }
-                int cost = movementCost(candidate, productOccupiedPositions,
-                        occupiedAddresses, excludedAddresses);
-                if (cost >= config.getMaxMovement()) {
+                int cost = movementCost(candidate, productOccupiedPositions, occupiedAddresses, excludedAddresses);
+
+                boolean inDanger = candidate.daysToExpire() <= dangerLimitDays;
+
+                if (!inDanger && cost >= config.getMaxMovement()) {
+
                     continue;
+
                 }
+
                 selected.add(candidate);
                 selectedPallets.add(candidate.pallet);
                 excludedAddresses.add(candidate.address.original());

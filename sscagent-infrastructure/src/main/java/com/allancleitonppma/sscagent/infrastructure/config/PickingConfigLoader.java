@@ -33,7 +33,7 @@ public class PickingConfigLoader {
      */
     public static class PickingConfigDto {
         public int maxMovement;
-        public int streetChangePercent;
+        public int dangerMarginPercent;
         public int wholesaleMinBoxes;
         public double wholesaleMinPercent;
         public int retailMinValidityNumerator;
@@ -46,7 +46,7 @@ public class PickingConfigLoader {
 
         PickingConfigDto(PickingConfig config) {
             this.maxMovement = config.getMaxMovement();
-            this.streetChangePercent = config.getStreetChangePercent();
+            this.dangerMarginPercent = config.getDangerMarginPercent();
             this.wholesaleMinBoxes = config.getWholesaleMinBoxes();
             this.wholesaleMinPercent = config.getWholesaleMinPercent();
             this.retailMinValidityNumerator = config.getRetailMinValidityNumerator();
@@ -56,9 +56,10 @@ public class PickingConfigLoader {
         }
 
         PickingConfig toConfig() {
-            return new PickingConfig(maxMovement, streetChangePercent,
-                    wholesaleMinBoxes, wholesaleMinPercent,
-                    retailMinValidityNumerator, retailMinValidityDenominator,
+            return new PickingConfig(maxMovement, dangerMarginPercent,
+
+                    wholesaleMinBoxes, wholesaleMinPercent, retailMinValidityNumerator, retailMinValidityDenominator,
+
                     wholesaleMinValidityNumerator, wholesaleMinValidityDenominator);
         }
     }

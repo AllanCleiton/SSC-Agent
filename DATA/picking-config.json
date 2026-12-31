@@ -2,7 +2,7 @@
   "maxMovement" : 7,
   "retailMinValidityDenominator" : 3,
   "retailMinValidityNumerator" : 1,
-  "streetChangePercent" : 16,
+  "dangerMarginPercent" : 10,
   "wholesaleMinBoxes" : 100,
   "wholesaleMinPercent" : 10.0,
   "wholesaleMinValidityDenominator" : 3,

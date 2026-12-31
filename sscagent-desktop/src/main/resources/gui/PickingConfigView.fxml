@@ -73,15 +73,15 @@
                                 <Label text="paletes"/>
                             </HBox>
 
-                            <Label text="Percentual para troca de rua:"
+                            <Label text="Margem de perigo (%):"
                                    GridPane.rowIndex="1"/>
 
                             <HBox spacing="8"
                                   alignment="CENTER_LEFT"
                                   GridPane.columnIndex="1"
                                   GridPane.rowIndex="1">
-                                <TextField fx:id="txtStreetChangePercent"
-                                           promptText="Ex.: 20"
+                                <TextField fx:id="txtDangerMarginPercent"
+                                           promptText="Ex.: 10"
                                            prefWidth="110"
                                            maxWidth="130"/>
                                 <Label text="Taxa (%)"/>

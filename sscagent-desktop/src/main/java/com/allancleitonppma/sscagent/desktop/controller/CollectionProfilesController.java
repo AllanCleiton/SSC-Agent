@@ -32,7 +32,7 @@ public class CollectionProfilesController {
     @FXML private TextField txtWholesaleDenominator;
 
     @FXML private TextField txtMaxMovement;
-    @FXML private TextField txtStreetChangePercent;
+    @FXML private TextField txtDangerMarginPercent;
     @FXML private TextField txtWholesaleMinBoxes;
     @FXML private TextField txtWholesaleMinPercent;
 
@@ -158,7 +158,7 @@ public class CollectionProfilesController {
         txtWholesaleDenominator.textProperty().addListener((o, a, b) -> markDirty());
 
         txtMaxMovement.textProperty().addListener((o, a, b) -> markDirty());
-        txtStreetChangePercent.textProperty().addListener((o, a, b) -> markDirty());
+        txtDangerMarginPercent.textProperty().addListener((o, a, b) -> markDirty());
         txtWholesaleMinBoxes.textProperty().addListener((o, a, b) -> markDirty());
         txtWholesaleMinPercent.textProperty().addListener((o, a, b) -> markDirty());
 
@@ -216,8 +216,8 @@ public class CollectionProfilesController {
                 String.valueOf(profile.getWholesaleMinValidityDenominator()));
 
         txtMaxMovement.setText(String.valueOf(profile.getMaxMovement()));
-        txtStreetChangePercent.setText(
-                String.valueOf(profile.getStreetChangePercent()));
+        txtDangerMarginPercent.setText(
+                String.valueOf(profile.getDangerMarginPercent()));
         txtWholesaleMinBoxes.setText(
                 String.valueOf(profile.getWholesaleMinBoxes()));
         txtWholesaleMinPercent.setText(
@@ -250,7 +250,7 @@ public class CollectionProfilesController {
         txtWholesaleDenominator.setText("6");
 
         txtMaxMovement.setText("10");
-        txtStreetChangePercent.setText("15");
+        txtDangerMarginPercent.setText("10");
         txtWholesaleMinBoxes.setText("5");
         txtWholesaleMinPercent.setText("10");
 
@@ -444,7 +444,7 @@ public class CollectionProfilesController {
                 Integer.parseInt(txtWholesaleDenominator.getText().trim()),
 
                 Integer.parseInt(txtMaxMovement.getText().trim()),
-                Integer.parseInt(txtStreetChangePercent.getText().trim()),
+                Integer.parseInt(txtDangerMarginPercent.getText().trim()),
 
                 Integer.parseInt(txtWholesaleMinBoxes.getText().trim()),
                 Double.parseDouble(

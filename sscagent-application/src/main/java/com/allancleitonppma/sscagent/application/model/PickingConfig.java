@@ -20,7 +20,7 @@ import java.util.Objects;
  * uso hoje — o arquivo é a fonte da verdade, não este Javadoc):
  *   - maxMovement: regra dos 7 — só pega o palete se precisar movimentar
  *     menos que esse número de paletes na frente dele.
- *   - streetChangePercent: troca de rua só por palete pelo menos esse
+ *   - streetDangerMargin: troca de rua só por palete pelo menos esse
  *     percentual mais velho que o mais velho da rua base.
  *   - wholesaleMinBoxes / wholesaleMinPercent: pedido é atacado se pedir
  *     pelo menos wholesaleMinBoxes caixas OU pelo menos
@@ -40,7 +40,7 @@ import java.util.Objects;
 public final class PickingConfig {
 
     private final int maxMovement;
-    private final int streetChangePercent;
+    private final int dangerMarginPercent;
     private final int wholesaleMinBoxes;
     private final double wholesaleMinPercent;
     private final int retailMinValidityNumerator;
@@ -50,7 +50,7 @@ public final class PickingConfig {
 
     public PickingConfig(
             int maxMovement,
-            int streetChangePercent,
+            int dangerMarginPercent,
             int wholesaleMinBoxes,
             double wholesaleMinPercent,
             int retailMinValidityNumerator,
@@ -61,9 +61,10 @@ public final class PickingConfig {
             throw new IllegalArgumentException(
                     "maxMovement deve ser >= 1, recebido: " + maxMovement);
         }
-        if (streetChangePercent < 0 || streetChangePercent > 100) {
+
+        if (dangerMarginPercent < 0 || dangerMarginPercent > 100) {
             throw new IllegalArgumentException(
-                    "streetChangePercent deve estar entre 0 e 100, recebido: " + streetChangePercent);
+                    "dangerMarginPercent deve estar entre 0 e 100, recebido: " + dangerMarginPercent);
         }
         if (wholesaleMinBoxes < 1) {
             throw new IllegalArgumentException(
@@ -76,7 +77,7 @@ public final class PickingConfig {
         validarFracao("retailMinValidity", retailMinValidityNumerator, retailMinValidityDenominator);
         validarFracao("wholesaleMinValidity", wholesaleMinValidityNumerator, wholesaleMinValidityDenominator);
         this.maxMovement = maxMovement;
-        this.streetChangePercent = streetChangePercent;
+        this.dangerMarginPercent = dangerMarginPercent;
         this.wholesaleMinBoxes = wholesaleMinBoxes;
         this.wholesaleMinPercent = wholesaleMinPercent;
         this.retailMinValidityNumerator = retailMinValidityNumerator;
@@ -101,8 +102,22 @@ public final class PickingConfig {
         return maxMovement;
     }
 
-    public int getStreetChangePercent() {
-        return streetChangePercent;
+    public int getDangerMarginPercent() {
+
+        return dangerMarginPercent;
+
+    }
+
+    /**
+     * Limite da zona de perigo em dias: validade mínima mais a margem
+     * configurada sobre ela. Palete elegível com Dias a Vencer menor ou
+     * igual a esse limite está perigando e é buscado independente da
+     * movimentação. Ex.: mínimo 60 e margem 10% -> perigo até 66 dias.
+     */
+    public long dangerLimitDays(long minimumDays) {
+
+        return minimumDays + (minimumDays * dangerMarginPercent) / 100;
+
     }
 
     public int getWholesaleMinBoxes() {
@@ -169,7 +184,7 @@ public final class PickingConfig {
             return false;
         }
         return maxMovement == other.maxMovement
-                && streetChangePercent == other.streetChangePercent
+                && dangerMarginPercent == other.dangerMarginPercent
                 && wholesaleMinBoxes == other.wholesaleMinBoxes
                 && Double.compare(wholesaleMinPercent, other.wholesaleMinPercent) == 0
                 && retailMinValidityNumerator == other.retailMinValidityNumerator
@@ -180,7 +195,7 @@ public final class PickingConfig {
 
     @Override
     public int hashCode() {
-        return Objects.hash(maxMovement, streetChangePercent, wholesaleMinBoxes,
+        return Objects.hash(maxMovement, dangerMarginPercent, wholesaleMinBoxes,
                 wholesaleMinPercent, retailMinValidityNumerator, retailMinValidityDenominator,
                 wholesaleMinValidityNumerator, wholesaleMinValidityDenominator);
     }
@@ -188,7 +203,7 @@ public final class PickingConfig {
     @Override
     public String toString() {
         return "PickingConfig{maxMovement=" + maxMovement
-                + ", streetChangePercent=" + streetChangePercent
+                + ", dangerMarginPercent=" + dangerMarginPercent
                 + ", wholesaleMinBoxes=" + wholesaleMinBoxes
                 + ", wholesaleMinPercent=" + wholesaleMinPercent
                 + ", retailMinValidity=" + retailMinValidityNumerator

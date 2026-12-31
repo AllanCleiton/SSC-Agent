@@ -48,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GenerateCollectionMapTest {
 
     private static final PickingConfig CONFIG =
-            new PickingConfig(7, 16, 100, 10.0, 1, 3, 2, 3);
+            new PickingConfig(7, 10, 100, 10.0, 1, 3, 2, 3);
 
     // ---------- estoque fake ----------
 
@@ -221,14 +221,12 @@ class GenerateCollectionMapTest {
         // 54 dias — o palete velho fácil de 20 dias, que o perfil
         // pegaria (mínimo 1/6), fica barrado e quem entra é o
         // P-NOVO de 80 dias.
-        ClientCondition cliente =
-                new ClientCondition(30895L, "Cliente teste", false, 60);
-        cliente.getShippingConditions()
-                .put(new ProductCategory("bacon", 90), 80);
+        ClientCondition cliente =  new ClientCondition(30895L, "Cliente teste", false, 60);
+        cliente.getShippingConditions().put(new ProductCategory("bacon", 90), 80);
 
         PickingMap map = gerar(estoque5020(),
                 List.of(perfil5020Sempre()), List.of(cliente),
-                new InterpretedOrder("5020", 10, null, "1", null, null, 30895L));
+                new InterpretedOrder("5020", 10, null, "1", null, null, 30895L, "5020"));
 
         assertEquals(1, map.getPlannedBoxes());
         assertEquals("P-NOVO", map.getPallets().get(0).getPalletID());
@@ -241,7 +239,7 @@ class GenerateCollectionMapTest {
         // pegando o palete velho fácil que a regra global barraria.
         PickingMap map = gerar(estoque5020(),
                 List.of(perfil5020Sempre()), List.of(),
-                new InterpretedOrder("5020", 10, null, "1", null, null, "5020"));
+                new InterpretedOrder("5020", 10, null, "1", null, null, 30895L, "5020"));
 
         assertEquals(1, map.getPlannedBoxes());
         assertEquals("P-VELHO", map.getPallets().get(0).getPalletID());

@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ClientStrategyTest {
 
     private static final PickingConfig CONFIG =
-            new PickingConfig(7, 16, 100, 10.0, 1, 3, 2, 3);
+            new PickingConfig(7, 10, 100, 10.0, 1, 3, 2, 3);
 
     private static final long CLIENTE_ID = 30895L;
 
@@ -147,7 +147,9 @@ class ClientStrategyTest {
     }
 
     private InterpretedOrder pedido(String produto, double kg) {
-        return new InterpretedOrder(produto, kg, null, "1", null, null, CLIENTE_ID);
+
+        return new InterpretedOrder(produto, kg, null, "1", null, null, CLIENTE_ID, produto);
+
     }
 
     private List<String> ids(PickingMap map) {
@@ -217,7 +219,7 @@ class ClientStrategyTest {
 
         assertEquals(120, map.getRequestedBoxes());
         assertEquals(120, map.getPlannedBoxes());
-        assertEquals(List.of("P-R1-75", "P-R1-85", "P-R2-73"), ids(map));
+        assertEquals(List.of("P-R2-73", "P-R1-75", "P-R1-85"), ids(map));
         assertEquals("P-R1-85", map.getPalletToRemoveBoxes().getPalletID());
         assertEquals(20, map.getQuantityToRemove());
         assertTrue(map.isOrderSatisfied());

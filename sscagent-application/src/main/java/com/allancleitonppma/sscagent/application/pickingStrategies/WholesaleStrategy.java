@@ -14,12 +14,12 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
+
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -45,33 +45,37 @@ import java.util.regex.Pattern;
  * <ol>
  *   <li>Validade mínima de atacado: Dias a Vencer do palete maior ou igual
  *       ao mínimo da PickingConfig (2/3 dos Dias Prod com a config atual).
- *       Os Dias Prod vêm da caixa de referência (fabricação até validade).</li>
+ *       Os Dias Prod vêm da caixa de referência (fabricação até validade).
+ *       Palete abaixo do mínimo não é elegível.</li>
  *   <li>Rua e posição são extraídas de {@code address.original}, no formato
  *       {@code CAMnnRnnAnnX} (ex.: {@code CAM02R11A03C} = câmara 02, rua 11,
  *       nível 3, profundidade C). Palete com endereço fora desse formato
- *       fica fora da seleção, porque não dá para aplicar as regras de rua
- *       e movimentação com segurança.</li>
- *   <li>Rua base é a rua com mais caixas elegíveis do produto; no empate,
- *       a menor câmara/rua. Esta definição da rua base é a interpretação
- *       vinda do módulo Java.</li>
- *   <li>O plano prioriza: paletes da rua base; depois paletes de outras
- *       ruas pelo menos {@code streetChangePercent} mais velhos que o mais
- *       velho da rua base (16% com a config atual, ou seja,
- *       {@code daysToExpire <= floor(0,84 * diasMaisVelhoBase)}); depois
- *       os demais. Dentro de cada grupo, mais velho primeiro e, no empate,
- *       menos caixas. O plano inicial é o prefixo dessa ordem até cobrir
- *       as caixas pedidas.</li>
- *   <li>Regra de movimentação (regra dos 7 com a config atual): antes de
- *       confirmar um palete, conta quantos paletes ocupam as posições
- *       bloqueadoras da mesma rua. Para alvo {@code NA},
- *       nenhuma; {@code NB}, posições {@code 1A..NA}; {@code NC}, posições
- *       {@code 1A..NA} e {@code 1B..NB}. Não contam paletes já selecionados
- *       nem membros do plano inicial. Custo maior ou igual a
- *       {@code maxMovement} descarta o candidato por enquanto; descartados
- *       são retestados após cada coleta confirmada, porque bloqueadores
- *       selecionados saem da rua. Se nenhum candidato restante passar, o
- *       restante cai para a ordem PADRÃO (facilidade, mais velho, menos
- *       caixas), interpretação vinda do módulo Java.</li>
+ *       fica fora da seleção, porque não dá para aplicar a regra de
+ *       movimentação com segurança.</li>
+ *   <li>Não há rua base: o plano ordena os elegíveis do mais velho para o
+ *       mais novo, palete a palete, independente da rua onde cada um mora.
+ *       No empate de idade, menos caixas primeiro; depois endereço/ID só
+ *       para a ordem ficar determinística. O plano inicial é o prefixo dessa
+ *       ordem até cobrir as caixas pedidas.</li>
+ *   <li>Zona de perigo: palete elegível com Dias a Vencer até
+ *       {@code dangerMarginPercent} acima do mínimo (10% com a config atual,
+ *       ex.: mínimo 60 -> perigo até 66) é buscado independente de quanta
+ *       movimentação custe alcançar. Perigo primeiro, sempre.</li>
+ *   <li>Fora da zona de perigo, quem manda é o custo de alcançar
+ *       (regra dos 7 com a config atual): antes de confirmar um palete,
+ *       conta quantos paletes ocupam as posições bloqueadoras da mesma rua.
+ *       Para alvo {@code NA}, nenhuma; {@code NB}, posições {@code 1A..NA};
+ *       {@code NC}, posições {@code 1A..NA} e {@code 1B..NB}. Não contam
+ *       paletes já selecionados nem membros do plano inicial — tirar da
+ *       frente quem já sai na carga é coleta, não custo. Custo maior ou
+ *       igual a {@code maxMovement} descarta o candidato por enquanto;
+ *       descartados são retestados após cada coleta confirmada, porque
+ *       bloqueadores selecionados saem da rua. Se nenhum candidato restante
+ *       passar, o restante cai para a ordem PADRÃO (facilidade, mais velho,
+ *       menos caixas).</li>
+ *   <li>Não há ganho mínimo de idade nem penalidade por trocar de rua:
+ *       sendo mais velho e custando menos que {@code maxMovement} para
+ *       alcançar, o palete é buscado onde estiver.</li>
  *   <li>O palete parcial é o mais novo entre os pegos: os demais entram
  *       inteiros e o mais novo fornece só as caixas que faltam. Se os
  *       demais já cobrirem o pedido sem o mais novo, ele sai da seleção e
@@ -79,16 +83,16 @@ import java.util.regex.Pattern;
  *       último na ordem do plano.</li>
  * </ol>
  *
- * <p><b>Requisito da regra de movimentação:</b> bloqueador conta independente do
- * produto. Como esta estratégia só carrega paletes do produto, pela chave
- * Sankhya, a ocupação completa da rua vem de fora, pelo construtor: o
- * conjunto de endereços ocupados ({@code CAMnnRnnAnnX}, só posições com
- * palete com caixas), montado pela orquestradora a partir da planilha
- * Pallet inteira. Sem essa ocupação, a contagem fica subestimada e só
- * enxerga os paletes do produto carregados. Dentro desses, um palete
- * abaixo da validade mínima continua contando como bloqueador se estiver
- * fisicamente na posição, porque ele precisa ser movimentado do mesmo
- * jeito.</p>
+ * <p><b>Requisito da regra de movimentação:</b> bloqueador conta independente
+ * do produto. Como esta estratégia só carrega paletes do produto, pela chave
+ * de apontamento ({@code etiquetteCode}), a ocupação completa da rua vem de
+ * fora, pelo construtor: o conjunto de endereços ocupados
+ * ({@code CAMnnRnnAnnX}, só posições com palete com caixas), montado pela
+ * orquestradora a partir da planilha Pallet inteira. Sem essa ocupação, a
+ * contagem fica subestimada e só enxerga os paletes do produto carregados.
+ * Dentro desses, um palete abaixo da validade mínima continua contando como
+ * bloqueador se estiver fisicamente na posição, porque ele precisa ser
+ * movimentado do mesmo jeito.</p>
  *
  * <p>Esta estratégia apenas planeja a coleta e monta o {@link PickingMap},
  * sem marcar caixas nem alterar o estoque. Também não lê o condition do
@@ -171,8 +175,7 @@ public class WholesaleStrategy implements PickingStrategy {
 
         if (!eligible.isEmpty()) {
             List<Candidate> planOrder = planOrder(eligible);
-            List<Candidate> selected = select(
-                    requestedBoxes, planOrder, productOccupiedPositions);
+            List<Candidate> selected = select(requestedBoxes, minimumDays, planOrder, productOccupiedPositions);
             applySelection(requestedBoxes, selected, map);
         }
 
@@ -290,77 +293,37 @@ public class WholesaleStrategy implements PickingStrategy {
     }
 
     /**
-     * Monta a ordem do plano: rua base, outras ruas streetChangePercent mais
-     * velhas que o mais velho da base e demais ruas. Dentro de cada grupo,
-     * mais velho primeiro; no empate, menos caixas; depois endereço/ID só
-     * para a ordem ficar determinística.
+     * Monta a ordem do plano: mais velho elegível primeiro, palete a
+     * palete, sem rua base. A rua é só o endereço onde o palete mora;
+     * quem decide se ele entra é a movimentação, no select. No empate
+     * de idade, menos caixas; depois endereço/ID só para a ordem ficar
+     * determinística.
      */
+
     private List<Candidate> planOrder(List<Candidate> eligible) {
-        Map<StreetKey, Integer> boxesByStreet = new HashMap<>();
-        for (Candidate candidate : eligible) {
-            boxesByStreet.merge(candidate.address.streetKey(),
-                    candidate.pallet.getExpectedBoxCount(), Integer::sum);
-        }
 
-        List<StreetKey> streets = new ArrayList<>(boxesByStreet.keySet());
-        streets.sort(Comparator
-                .comparingInt(StreetKey::chamber)
-                .thenComparingInt(StreetKey::street));
+        List<Candidate> planOrder = new ArrayList<>(eligible);
 
-        StreetKey baseStreet = null;
-        int baseBoxes = -1;
-        for (StreetKey street : streets) {
-            int boxes = boxesByStreet.get(street);
-            if (baseStreet == null || boxes > baseBoxes) {
-                baseStreet = street;
-                baseBoxes = boxes;
-            }
-        }
+        planOrder.sort(Comparator
 
-        int baseOldestDays = Integer.MAX_VALUE;
-        for (Candidate candidate : eligible) {
-            if (candidate.address.streetKey().equals(baseStreet)) {
-                baseOldestDays = Math.min(
-                        baseOldestDays, candidate.pallet.getDaysToExpire());
-            }
-        }
-        // Limite da troca de rua, da PickingConfig: palete de outra rua só
-        // entra se for pelo menos streetChangePercent mais velho que o mais
-        // velho da rua base (16% com a config atual -> 84% dos dias).
-        long sixteenPercentLimit = Math.floorDiv(
-                (100L - config.getStreetChangePercent()) * baseOldestDays, 100L);
-
-        List<Candidate> base = new ArrayList<>();
-        List<Candidate> sixteenPercentOlder = new ArrayList<>();
-        List<Candidate> others = new ArrayList<>();
-        for (Candidate candidate : eligible) {
-            if (candidate.address.streetKey().equals(baseStreet)) {
-                base.add(candidate);
-            } else if (candidate.pallet.getDaysToExpire() <= sixteenPercentLimit) {
-                sixteenPercentOlder.add(candidate);
-            } else {
-                others.add(candidate);
-            }
-        }
-
-        Comparator<Candidate> oldestFirst = Comparator
                 .comparingInt((Candidate candidate) -> candidate.pallet.getDaysToExpire())
-                .thenComparingInt(candidate -> candidate.pallet.getExpectedBoxCount())
-                .thenComparing(candidate -> candidate.address.original())
-                .thenComparing(candidate -> candidate.pallet.getPalletID(),
-                        Comparator.nullsLast(String::compareTo));
-        base.sort(oldestFirst);
-        sixteenPercentOlder.sort(oldestFirst);
-        others.sort(oldestFirst);
 
-        List<Candidate> planOrder = new ArrayList<>(eligible.size());
-        planOrder.addAll(base);
-        planOrder.addAll(sixteenPercentOlder);
-        planOrder.addAll(others);
+                .thenComparingInt(candidate -> candidate.pallet.getExpectedBoxCount())
+
+                .thenComparing(candidate -> candidate.address.original())
+
+                .thenComparing(candidate -> candidate.pallet.getPalletID(),
+
+                        Comparator.nullsLast(String::compareTo)));
+
         for (int i = 0; i < planOrder.size(); i++) {
+
             planOrder.get(i).planIndex = i;
+
         }
+
         return planOrder;
+
     }
 
     /**
@@ -375,12 +338,18 @@ public class WholesaleStrategy implements PickingStrategy {
      */
     private List<Candidate> select(
             int requestedBoxes,
+            long minimumDays,
             List<Candidate> planOrder,
             Set<PositionKey> productOccupiedPositions
     ) {
         // Endereços que não contam como bloqueadores: membros do plano
         // inicial e, conforme a coleta avança, paletes já selecionados.
         Set<String> excludedAddresses = new HashSet<>();
+
+        // Zona de perigo: até dangerMarginPercent acima do mínimo.
+        // Palete perigando é buscado independente da movimentação.
+        long dangerLimitDays = config.dangerLimitDays(minimumDays);
+
         int plannedBoxes = 0;
         for (Candidate candidate : planOrder) {
             if (plannedBoxes >= requestedBoxes) {
@@ -394,19 +363,26 @@ public class WholesaleStrategy implements PickingStrategy {
         Set<Pallet> selectedPallets = identitySet();
         int selectedBoxes = 0;
 
+
+
         while (selectedBoxes < requestedBoxes) {
             boolean progressed = false;
             for (Candidate candidate : planOrder) {
+
                 if (selectedPallets.contains(candidate.pallet)) {
                     continue;
                 }
-                int cost = movementCost(
-                        candidate, productOccupiedPositions, excludedAddresses);
+                int cost = movementCost(candidate, productOccupiedPositions, excludedAddresses);
+
                 // Regra de movimentação, da PickingConfig (menos que
                 // maxMovement, 7 com a config atual): custo maior ou igual
                 // descarta o palete e testa o próximo.
-                if (cost >= config.getMaxMovement()) {
+                boolean inDanger = candidate.pallet.getDaysToExpire() <= dangerLimitDays;
+
+                if (!inDanger && cost >= config.getMaxMovement()) {
+
                     continue;
+
                 }
                 selected.add(candidate);
                 selectedPallets.add(candidate.pallet);

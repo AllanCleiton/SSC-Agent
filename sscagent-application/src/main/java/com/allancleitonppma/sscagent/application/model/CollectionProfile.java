@@ -63,7 +63,7 @@ public final class CollectionProfile {
     private final int wholesaleMinValidityNumerator;
     private final int wholesaleMinValidityDenominator;
     private final int maxMovement;
-    private final int streetChangePercent;
+    private final int dangerMarginPercent;
     private final int wholesaleMinBoxes;
     private final double wholesaleMinPercent;
     private final boolean searchByIndividualBoxes;
@@ -80,7 +80,7 @@ public final class CollectionProfile {
             int wholesaleMinValidityNumerator,
             int wholesaleMinValidityDenominator,
             int maxMovement,
-            int streetChangePercent,
+            int dangerMarginPercent,
             int wholesaleMinBoxes,
             double wholesaleMinPercent,
             boolean searchByIndividualBoxes,
@@ -101,9 +101,9 @@ public final class CollectionProfile {
             throw new IllegalArgumentException(
                     "maxMovement deve ser >= 1, recebido: " + maxMovement);
         }
-        if (streetChangePercent < 0 || streetChangePercent > 100) {
+        if (dangerMarginPercent  < 0 || dangerMarginPercent  > 100) {
             throw new IllegalArgumentException(
-                    "streetChangePercent deve estar entre 0 e 100, recebido: " + streetChangePercent);
+                    "dangerMarginPercent  deve estar entre 0 e 100, recebido: " + dangerMarginPercent );
         }
         if (wholesaleMinBoxes < 1) {
             throw new IllegalArgumentException(
@@ -137,7 +137,7 @@ public final class CollectionProfile {
         this.wholesaleMinValidityNumerator = wholesaleMinValidityNumerator;
         this.wholesaleMinValidityDenominator = wholesaleMinValidityDenominator;
         this.maxMovement = maxMovement;
-        this.streetChangePercent = streetChangePercent;
+        this.dangerMarginPercent  = dangerMarginPercent ;
         this.wholesaleMinBoxes = wholesaleMinBoxes;
         this.wholesaleMinPercent = wholesaleMinPercent;
         this.searchByIndividualBoxes = searchByIndividualBoxes;
@@ -190,8 +190,8 @@ public final class CollectionProfile {
         return maxMovement;
     }
 
-    public int getStreetChangePercent() {
-        return streetChangePercent;
+    public int getDangerMarginPercent () {
+        return dangerMarginPercent ;
     }
 
     public int getWholesaleMinBoxes() {
@@ -284,6 +284,19 @@ public final class CollectionProfile {
     }
 
     /**
+     * Limite da zona de perigo em dias: mínimo de atacado mais
+     * dangerMarginPercent sobre ele. Palete elegível até esse limite
+     * é buscado independente da movimentação.
+     * Ex.: mínimo 243, margem 10% -> perigo até 267 dias.
+     */
+
+    public long dangerLimitDays(long minimumDays) {
+
+        return minimumDays + (minimumDays * dangerMarginPercent) / 100;
+
+    }
+
+    /**
      * Classificação atacado x varejo pela regra do perfil: true se a
      * quantidade pedida for >= wholesaleMinBoxes caixas OU >=
      * wholesaleMinPercent % do estoque do produto.
@@ -323,7 +336,7 @@ public final class CollectionProfile {
                 && wholesaleMinValidityNumerator == other.wholesaleMinValidityNumerator
                 && wholesaleMinValidityDenominator == other.wholesaleMinValidityDenominator
                 && maxMovement == other.maxMovement
-                && streetChangePercent == other.streetChangePercent
+                && dangerMarginPercent  == other.dangerMarginPercent
                 && wholesaleMinBoxes == other.wholesaleMinBoxes
                 && Double.compare(wholesaleMinPercent, other.wholesaleMinPercent) == 0
                 && searchByIndividualBoxes == other.searchByIndividualBoxes
@@ -336,7 +349,7 @@ public final class CollectionProfile {
         List<Object> partes = new ArrayList<>(List.of(id, description, product,
                 retailMinValidityNumerator, retailMinValidityDenominator,
                 wholesaleMinValidityNumerator, wholesaleMinValidityDenominator,
-                maxMovement, streetChangePercent, wholesaleMinBoxes,
+                maxMovement, dangerMarginPercent , wholesaleMinBoxes,
                 wholesaleMinPercent, searchByIndividualBoxes, searchByPallet,
                 activationMode));
         for (Condition trigger : triggers) {
@@ -366,7 +379,7 @@ public final class CollectionProfile {
                 + ", wholesaleMinValidity=" + wholesaleMinValidityNumerator
                 + "/" + wholesaleMinValidityDenominator
                 + ", maxMovement=" + maxMovement
-                + ", streetChangePercent=" + streetChangePercent
+                + ", dangerMarginPercent =" + dangerMarginPercent
                 + ", wholesaleRule=" + wholesaleMinPercent + "% ou "
                 + wholesaleMinBoxes + " cx"
                 + ", searchByIndividualBoxes=" + searchByIndividualBoxes
