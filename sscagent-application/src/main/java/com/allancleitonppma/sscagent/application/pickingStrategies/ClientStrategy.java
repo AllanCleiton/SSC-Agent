@@ -765,7 +765,7 @@ public class ClientStrategy implements PickingStrategy {
         if (importPallet == null) {
             return loaded;
         }
-        List<Pallet> pallets = importPallet.palletLoadAll(order.getProduct());
+        List<Pallet> pallets = importPallet.palletLoadAll(order.getEtiquetteCode());
         if (pallets == null) {
             return loaded;
         }

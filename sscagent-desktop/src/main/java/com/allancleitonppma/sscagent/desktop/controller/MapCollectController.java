@@ -248,9 +248,6 @@ public class MapCollectController implements Initializable {
                 && !order.getCondition().isBlank()
                 && !order.getCondition().equals("null")) {
             condition = order.getCondition();
-        } else if (map.getClientRuleDescription() != null
-                && !map.getClientRuleDescription().isBlank()) {
-            condition = "Regra do cliente: " + map.getClientRuleDescription();
         }
 
         controller.getLbMapID().setText("Mapa: " + (index + 1));
