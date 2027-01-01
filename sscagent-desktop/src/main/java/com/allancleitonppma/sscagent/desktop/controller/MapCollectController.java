@@ -20,6 +20,8 @@ import javafx.fxml.Initializable;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.*;
 
 import com.allancleitonppma.sscagent.infrastructure.adapters.excel.ExcelStockUpdater;
@@ -103,7 +105,6 @@ public class MapCollectController implements Initializable {
 
     @FXML private TextField txtSearchProduct;
     @FXML private ScrollPane scrollCards;
-    private int searchIndex = -1;
 
     @FXML private Label lblSearchCount;
     private final List<Integer> searchMatches = new ArrayList<>();
@@ -118,8 +119,7 @@ public class MapCollectController implements Initializable {
      * na geração: é o azul que não apaga, mesmo depois de aplicar uma
      * seleção manual.
      */
-    private final Map<Integer, Set<String>> originalPalletIdsByMap =
-            new HashMap<>();
+    private final Map<Integer, Set<String>> originalPalletIdsByMap = new HashMap<>();
 
     /** Todos os paletes do estoque, lidos uma vez e reaproveitados. */
     private List<Pallet> stockPallets;
@@ -130,9 +130,23 @@ public class MapCollectController implements Initializable {
     private Map<String, Integer> reservedCache = Map.of();
 
     @FXML
+    private Button btnPreviousStreet;
+    @FXML
+    private Button btnNextStreet;
+
+    /** Ruas do carrossel: blocos prontos, um visível por vez. */
+    private final List<VBox> streetBlocks = new ArrayList<>();
+    private final List<String> streetNames = new ArrayList<>();
+    private int currentStreetIndex = -1;
+
+    @FXML
     private Button btnPrint;
     @FXML
     private Label lbPrintStatus;
+
+    @FXML
+    private HBox streetDots;
+
 
     private static final Path STOCKBOX_FILE =
             Path.of("Data", "StockBox.xls");
@@ -145,6 +159,23 @@ public class MapCollectController implements Initializable {
         txtQtdeRequired.textProperty().addListener((observable, oldValue, newValue) -> updateTotals());
         paneMapCollect.widthProperty().addListener((observable, oldValue, newValue) -> updateCardFontSize());
         updateTopBar(null);
+
+        paneAddressMap.sceneProperty().addListener((observable, oldScene, newScene) -> {
+            if (newScene != null) {
+                newScene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+                    if (event.getTarget() instanceof TextField) {
+                        return;
+                    }
+                    if (event.getCode() == KeyCode.LEFT) {
+                        onPreviousStreetAction();
+                        event.consume();
+                    } else if (event.getCode() == KeyCode.RIGHT) {
+                        onNextStreetAction();
+                        event.consume();
+                    }
+                });
+            }
+        });
 
     }
 
@@ -298,17 +329,15 @@ public class MapCollectController implements Initializable {
         cells.clear();
         PickingMap map = maps.get(index);
         String product = productCodeOf(map);
-        boolean boxMap = map.getPallets().isEmpty()
-                && !map.getBoxes().isEmpty();
-        Set<String> originalIds =
-                originalPalletIdsByMap.getOrDefault(index, Set.of());
+        boolean boxMap = map.getPallets().isEmpty() && !map.getBoxes().isEmpty();
+
+        Set<String> originalIds = originalPalletIdsByMap.getOrDefault(index, Set.of());
 
         List<Pallet> stock;
         try {
             stock = stockPallets();
         } catch (IOException e) {
-            paneAddressMap.getChildren().add(new Label(
-                    "Não consegui ler o Pallet.xls: " + e.getMessage()));
+            paneAddressMap.getChildren().add(new Label("Não consegui ler o Pallet.xls: " + e.getMessage()));
             return;
         }
 
@@ -334,8 +363,7 @@ public class MapCollectController implements Initializable {
                 continue;
             }
             if (product.equals(normalizeCode(pallet.getProductCode()))) {
-                streets.computeIfAbsent(address.streetKey(),
-                        key -> new ArrayList<>());
+                streets.computeIfAbsent( address.streetKey(), key -> new ArrayList<>() );
             }
         }
         for (Pallet pallet : byId.values()) {
@@ -347,15 +375,13 @@ public class MapCollectController implements Initializable {
         }
 
         if (boxMap) {
-            Label warning = new Label("Mapa coletado caixa a caixa "
-                    + "(condição): matriz só para consulta, sem edição.");
+            Label warning = new Label("Mapa coletado caixa a caixa " + "(condição): matriz só para consulta, sem edição.");
             warning.getStyleClass().add("matrix-warning");
             warning.setWrapText(true);
             paneAddressMap.getChildren().add(warning);
         }
         if (streets.isEmpty()) {
-            paneAddressMap.getChildren().add(new Label(
-                    "Nenhuma rua com o produto " + product + " no estoque."));
+            paneAddressMap.getChildren().add(new Label("Nenhuma rua com o produto " + product + " no estoque."));
             lbChamberName.setText("Estoque");
             lbStritName.setText("");
             return;
@@ -372,23 +398,70 @@ public class MapCollectController implements Initializable {
             }
         }
 
-        boolean firstStreet = true;
+        streetBlocks.clear();
+        streetNames.clear();
+        int startStreet = 0;
+        int streetIndex = 0;
         for (List<Pallet> streetPallets : streets.values()) {
-            ParsedAddress streetAddress =
-                    parseAddress(streetPallets.get(0).getAddress());
-            if (firstStreet) {
-                lbChamberName.setText(
-                        "CAMARA " + pad(streetAddress.zone()));
-                lbStritName.setText("Rua " + streetAddress.street());
-                firstStreet = false;
+            ParsedAddress streetAddress = parseAddress(streetPallets.get(0).getAddress());
+
+            streetNames.add("CAMARA " + pad(streetAddress.zone()) + "  RUA " + pad(streetAddress.street()));
+            boolean enginePickedHere = streetPallets.stream().anyMatch(pallet -> pallet.getPalletID() != null && originalIds.contains(pallet.getPalletID().trim()));
+
+            if (enginePickedHere && startStreet == 0) {
+                startStreet = streetIndex;
             }
-            paneAddressMap.getChildren().add(streetBlock(
-                    map, product, originalIds, originalBoxPositions,
-                    boxMap, streetPallets));
+
+            streetBlocks.add(streetBlock(map, product, originalIds, originalBoxPositions, boxMap, streetPallets, streetIndex));
+
+            streetIndex++;
+        }
+        showStreet(startStreet);
+    }
+
+
+    private void showStreet(int index) {
+        if (streetBlocks.isEmpty()) {
+            currentStreetIndex = -1;
+            return;
+        }
+        currentStreetIndex = Math.max(0, Math.min(index, streetBlocks.size() - 1));
+        paneAddressMap.getChildren().setAll(streetBlocks.get(currentStreetIndex));
+        lbChamberName.setText(streetNames.get(currentStreetIndex));
+        lbStritName.setText("Rua " + (currentStreetIndex + 1) + " de " + streetBlocks.size());
+        btnPreviousStreet.setDisable(currentStreetIndex == 0);
+        btnNextStreet.setDisable(currentStreetIndex == streetBlocks.size() - 1);
+
+        refreshStreetDots();
+    }
+
+    private void refreshStreetDots() {
+        streetDots.getChildren().clear();
+        for (int i = 0; i < streetBlocks.size(); i++) {
+            int street = i;
+            boolean hasSelection = cells.stream().anyMatch(cell ->
+                    cell.streetIndex == street && cell.sameProduct
+                            && cell.button.isSelected());
+            Label dot = new Label(hasSelection ? "●" : "○");
+            dot.setStyle("-fx-text-fill: " + (hasSelection ? "#3D8BFF" : "#697585")
+                    + "; -fx-font-size: " + (i == currentStreetIndex ? "16px" : "11px")
+                    + "; -fx-cursor: hand;");
+            dot.setOnMouseClicked(event -> showStreet(street));
+            streetDots.getChildren().add(dot);
         }
     }
 
-    private VBox streetBlock(PickingMap map, String product, Set<String> originalIds, Set<String> originalBoxPositions, boolean boxMap, List<Pallet> streetPallets) {
+    @FXML
+    public void onPreviousStreetAction() {
+        showStreet(currentStreetIndex - 1);
+    }
+
+    @FXML
+    public void onNextStreetAction() {
+        showStreet(currentStreetIndex + 1);
+    }
+
+    private VBox streetBlock(PickingMap map, String product, Set<String> originalIds, Set<String> originalBoxPositions, boolean boxMap, List<Pallet> streetPallets, int streetIndex) {
         ParsedAddress streetAddress = parseAddress(streetPallets.get(0).getAddress());
 
         Label header = new Label("CAMARA " + pad(streetAddress.zone()) + "  RUA " + pad(streetAddress.street()));
@@ -439,7 +512,7 @@ public class MapCollectController implements Initializable {
                         ? emptyCell(position)
                         : positionCell(map, product, originalIds,
                         originalBoxPositions, boxMap,
-                        pallet, position);
+                        pallet, position, streetIndex);
                 grid.add(cell, col, row);
             }
         }
@@ -469,8 +542,7 @@ public class MapCollectController implements Initializable {
         return button;
     }
 
-    private Node positionCell(PickingMap map, String product, Set<String> originalIds, Set<String> originalBoxPositions, boolean boxMap, Pallet pallet, String position) {
-
+    private Node positionCell(PickingMap map, String product, Set<String> originalIds, Set<String> originalBoxPositions, boolean boxMap, Pallet pallet, String position, int streetIndex) {
         boolean sameProduct = product.equals(normalizeCode(pallet.getProductCode()));
 
         ParsedAddress address = parseAddress(pallet.getAddress());
@@ -522,7 +594,7 @@ public class MapCollectController implements Initializable {
         GridPane.setVgrow(button, Priority.ALWAYS);
         button.setSelected(inMap && sameProduct && !boxMap);
 
-        PositionCell cell = new PositionCell(pallet, button, quantityField, original, sameProduct, total, address);
+        PositionCell cell = new PositionCell(pallet, button, quantityField, original, sameProduct, total, address, streetIndex);
 
         cells.add(cell);
 
@@ -688,6 +760,8 @@ public class MapCollectController implements Initializable {
             btnApplyMap.setDisable(map == null || boxMap
                     || hasError || overGoal);
         }
+
+        refreshStreetDots();
     }
 
     @FXML
@@ -1039,11 +1113,12 @@ public class MapCollectController implements Initializable {
         private final boolean sameProduct;
         private final int total;
         private final ParsedAddress address;
+        private final int streetIndex;
 
         private PositionCell(Pallet pallet, ToggleButton button,
                              TextField quantityField, boolean original,
                              boolean sameProduct, int total,
-                             ParsedAddress address) {
+                             ParsedAddress address, int streetIndex) {
             this.pallet = pallet;
             this.button = button;
             this.quantityField = quantityField;
@@ -1051,6 +1126,7 @@ public class MapCollectController implements Initializable {
             this.sameProduct = sameProduct;
             this.total = total;
             this.address = address;
+            this.streetIndex = streetIndex;
         }
     }
 

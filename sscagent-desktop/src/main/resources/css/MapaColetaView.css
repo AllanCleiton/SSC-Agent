@@ -475,7 +475,29 @@
 
 
 .street-block {
-    -fx-border-color: transparent #3B444F transparent transparent;
-    -fx-border-width: 0 1px 0 0;
+
     -fx-padding: 4px 12px 10px 0;
+}
+
+/*CLASSES DAS SETAS DE MUDANÇA DE RUA*/
+.carousel-arrow {
+    -fx-background-color: rgba(37, 43, 50, 0.85);
+    -fx-text-fill: #E8EDF2;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 20px;
+    -fx-border-color: #3B444F;
+    -fx-border-radius: 20px;
+    -fx-min-width: 40px;
+    -fx-min-height: 40px;
+    -fx-cursor: hand;
+}
+
+.carousel-arrow:hover {
+    -fx-background-color: #303842;
+    -fx-border-color: #697585;
+}
+
+.carousel-arrow:disabled {
+    -fx-opacity: 0.3;
 }

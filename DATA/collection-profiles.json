@@ -1,6 +1,7 @@
 [ {
   "activationMode" : "ALWAYS",
-  "description" : "Produto crítico - FIFO",
+  "dangerMarginPercent" : 10,
+  "description" : "Produto 5020 crítico - FIFO",
   "id" : "PERFIL-002",
   "maxMovement" : 7,
   "product" : "200150",
@@ -8,7 +9,6 @@
   "retailMinValidityNumerator" : 1,
   "searchByIndividualBoxes" : true,
   "searchByPallet" : false,
-  "dangerMarginPercent": 10,
   "triggers" : [ ],
   "wholesaleMinBoxes" : 5,
   "wholesaleMinPercent" : 10.0,
@@ -16,6 +16,7 @@
   "wholesaleMinValidityNumerator" : 3
 }, {
   "activationMode" : "TRIGGER_MATCHES",
+  "dangerMarginPercent" : 20,
   "description" : "FRANGO COM QUANTIDADE DE ATACADO E COM PAC",
   "id" : "PERFIL - 003",
   "maxMovement" : 7,
@@ -24,7 +25,6 @@
   "retailMinValidityNumerator" : 2,
   "searchByIndividualBoxes" : false,
   "searchByPallet" : true,
-  "dangerMarginPercent": 20,
   "triggers" : [ {
     "type" : "PAC",
     "operator" : "EQUAL",
@@ -48,7 +48,8 @@
   "wholesaleMinValidityNumerator" : 2
 }, {
   "activationMode" : "ALWAYS",
-  "description" : "Produto crítico - FIFO",
+  "dangerMarginPercent" : 5,
+  "description" : "Produto 3013 crítico - FIFO",
   "id" : "PERFIL - 001",
   "maxMovement" : 15,
   "product" : "200212",
@@ -56,7 +57,6 @@
   "retailMinValidityNumerator" : 1,
   "searchByIndividualBoxes" : true,
   "searchByPallet" : false,
-  "dangerMarginPercent": 5,
   "triggers" : [ ],
   "wholesaleMinBoxes" : 5,
   "wholesaleMinPercent" : 10.0,

@@ -14,6 +14,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
+<?import javafx.scene.layout.StackPane?>
 <VBox prefHeight="546.0" prefWidth="725.0" stylesheets="@../css/MapaColetaView.css" xmlns="http://javafx.com/javafx/21.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.allancleitonppma.sscagent.desktop.controller.MapCollectController">
 
     <padding>
@@ -126,24 +127,37 @@
 
         <VBox minWidth="360" spacing="5" GridPane.columnIndex="1" GridPane.fillHeight="true" GridPane.fillWidth="true">
 
-            <HBox alignment="CENTER_LEFT">
+            <HBox alignment="CENTER_LEFT" spacing="6">
                 <Label fx:id="lbChamberName" styleClass="section-title" text="Estoque" />
+                <Region HBox.hgrow="ALWAYS" />
+                <HBox fx:id="streetDots" alignment="CENTER" spacing="6" />
                 <Region HBox.hgrow="ALWAYS" />
                 <Label fx:id="lbStritName" styleClass="street-title" text="" />
             </HBox>
 
-            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="stock-scroll" VBox.vgrow="ALWAYS">
-                <content>
-                    <HBox fx:id="paneAddressMap" alignment="TOP_LEFT" spacing="12" style="-fx-background-color: transparent">
-                        <padding>
-                            <Insets left="5.0" right="5.0" />
-                        </padding>
-                    </HBox>
-                </content>
-                <VBox.margin>
-                    <Insets left="10.0" right="10.0" />
-                </VBox.margin>
-            </ScrollPane>
+            <StackPane VBox.vgrow="ALWAYS">
+                <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" styleClass="stock-scroll">
+                    <content>
+                        <HBox fx:id="paneAddressMap" alignment="CENTER" spacing="12" style="-fx-background-color: transparent">
+                            <padding>
+                                <Insets left="5.0" right="5.0" />
+                            </padding>
+                        </HBox>
+                    </content>
+                </ScrollPane>
+                <Button fx:id="btnPreviousStreet" onAction="#onPreviousStreetAction" text="‹"
+                        styleClass="carousel-arrow" StackPane.alignment="CENTER_LEFT">
+                    <StackPane.margin>
+                        <Insets left="8" />
+                    </StackPane.margin>
+                </Button>
+                <Button fx:id="btnNextStreet" onAction="#onNextStreetAction" text="›"
+                        styleClass="carousel-arrow" StackPane.alignment="CENTER_RIGHT">
+                    <StackPane.margin>
+                        <Insets right="8" />
+                    </StackPane.margin>
+                </Button>
+            </StackPane>
 
         </VBox>
       <rowConstraints>
