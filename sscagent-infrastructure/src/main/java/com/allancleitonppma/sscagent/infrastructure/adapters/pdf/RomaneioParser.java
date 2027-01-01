@@ -353,6 +353,10 @@ public class RomaneioParser {
             return false;
         }
 
-        return element.text().matches("\\d+");
+        return elements.stream().anyMatch(candidate ->
+                Math.abs(candidate.y() - element.y()) <= Y_TOLERANCE
+                        && Math.abs(candidate.x() - LOADED_QUANTITY_X)
+                        <= LOADED_QUANTITY_X_TOLERANCE
+                        && candidate.text().matches("-?[\\d.]+,\\d{2}"));
     }
 }
