@@ -275,10 +275,9 @@ public class RomaneioParser {
 
         for (PdfTextElement codeElement : elements) {
 
-            if (!isProductCode(codeElement)) {
+            if (!isProductCode(elements, codeElement)) {
                 continue;
             }
-
             ItemOrder item = new ItemOrder();
 
             item.productCode =
@@ -343,13 +342,21 @@ public class RomaneioParser {
                 .orElse(null);
     }
 
-    private boolean isProductCode(PdfTextElement element) {
+    /**
+     * Um código de produto mora na coluna do Código e tem uma
+     * quantidade carregada na mesma linha. Número de cabeçalho
+     * (rota, sequência, pedido) não tem quantidade do lado,
+     * então não vira item — mesmo no alto da página, onde o
+     * primeiro item de um pedido pode cair.
+     */
+    private boolean isProductCode(List<PdfTextElement> elements,
+                                  PdfTextElement element) {
 
         if (Math.abs(element.x() - PRODUCT_CODE_X) > X_TOLERANCE) {
             return false;
         }
 
-        if (element.y() <= 126) {
+        if (!element.text().matches("\\d+")) {
             return false;
         }
 
