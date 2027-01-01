@@ -134,11 +134,11 @@
 
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="stock-scroll" VBox.vgrow="ALWAYS">
                 <content>
-                    <VBox fx:id="paneAddressMap" alignment="TOP_CENTER" fillWidth="true" style="-fx-background-color: transparent">
+                    <HBox fx:id="paneAddressMap" alignment="TOP_LEFT" spacing="12" style="-fx-background-color: transparent">
                         <padding>
                             <Insets left="5.0" right="5.0" />
                         </padding>
-                    </VBox>
+                    </HBox>
                 </content>
                 <VBox.margin>
                     <Insets left="10.0" right="10.0" />

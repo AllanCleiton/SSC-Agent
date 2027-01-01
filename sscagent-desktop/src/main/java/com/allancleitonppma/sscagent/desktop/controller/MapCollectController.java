@@ -82,8 +82,6 @@ public class MapCollectController implements Initializable {
     @FXML
     private VBox paneMapCollect;
     @FXML
-    private VBox paneAddressMap;
-    @FXML
     private Label lbSelectedMap;
     @FXML
     private TextField txtQtdeRequired;
@@ -99,6 +97,9 @@ public class MapCollectController implements Initializable {
     private Label lbChamberName;
     @FXML
     private Label lbStritName;
+
+    @FXML
+    private HBox paneAddressMap;
 
     @FXML private TextField txtSearchProduct;
     @FXML private ScrollPane scrollCards;
@@ -418,12 +419,12 @@ public class MapCollectController implements Initializable {
         // encostado na esquerda. Colunas mais estreitas e altura
         // mínima maior deixam cada posição mais quadrada.
         grid.setAlignment(javafx.geometry.Pos.CENTER);
-        grid.setMaxWidth(450);
+        grid.setMaxWidth(288 );
         for (int col = 0; col < 3; col++) {
             ColumnConstraints column = new ColumnConstraints();
-            column.setMinWidth(105);
-            column.setPrefWidth(140);
-            column.setMaxWidth(150);
+            column.setMinWidth(88);
+            column.setPrefWidth(88);
+            column.setMaxWidth(88);
             column.setHgrow(Priority.ALWAYS);
             column.setFillWidth(true);
             grid.getColumnConstraints().add(column);
@@ -443,12 +444,13 @@ public class MapCollectController implements Initializable {
             }
         }
 
-        header.setMaxWidth(450);
+        header.setMaxWidth(288 );
         header.setAlignment(javafx.geometry.Pos.CENTER);
         VBox block = new VBox(4, header, grid);
+        block.getStyleClass().add("street-block");
         block.setAlignment(javafx.geometry.Pos.TOP_CENTER);
         block.setFillWidth(true);
-        block.setMaxWidth(450);
+        block.setMaxWidth(288 );
         block.setPadding(new Insets(4, 0, 10, 0));
         return block;
     }
@@ -457,9 +459,9 @@ public class MapCollectController implements Initializable {
         ToggleButton button = new ToggleButton(position + "\nvazio");
         button.setDisable(true);
         button.getStyleClass().addAll("stock-position", "empty-position");
-        button.setMaxSize(145, Double.MAX_VALUE);
-        button.setMinHeight(84);
-        button.setPrefHeight(108);
+        button.setMaxSize(88, Double.MAX_VALUE);
+        button.setMinHeight(72);
+        button.setPrefHeight(72);
         GridPane.setFillWidth(button, true);
         GridPane.setHgrow(button, Priority.ALWAYS);
         GridPane.setFillHeight(button, true);
@@ -496,27 +498,24 @@ public class MapCollectController implements Initializable {
 
         Label boxes = new Label(total + "cx  " + pallet.getDaysToExpire() + "d");
 
-        Label palletLabel = new Label("palete " + String.valueOf(pallet.getPalletID()).trim());
-
         TextField quantityField = new TextField(String.valueOf(initialQuantity));
 
         quantityField.getStyleClass().add("quantity-field");
-        quantityField.setPrefWidth(72);
-        quantityField.setMaxWidth(90);
+        quantityField.setPrefWidth(52);
+        quantityField.setMaxWidth(60);
         quantityField.setOnMouseClicked(event -> event.consume());
 
         title.setMaxWidth(Double.MAX_VALUE);
         boxes.setMaxWidth(Double.MAX_VALUE);
-        palletLabel.setMaxWidth(Double.MAX_VALUE);
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
-        VBox content = new VBox(1, title, boxes, palletLabel, spacer, quantityField);
+        VBox content = new VBox(1, title, boxes, spacer, quantityField);
         ToggleButton button = new ToggleButton();
         button.setGraphic(content);
         button.getStyleClass().add("stock-position");
-        button.setMaxSize(145, Double.MAX_VALUE);
-        button.setMinHeight(108);
-        button.setPrefHeight(108);
+        button.setMaxSize(88, Double.MAX_VALUE);
+        button.setMinHeight(72);
+        button.setPrefHeight(72);
         GridPane.setFillWidth(button, true);
         GridPane.setHgrow(button, Priority.ALWAYS);
         GridPane.setFillHeight(button, true);
@@ -556,11 +555,9 @@ public class MapCollectController implements Initializable {
      * desmarcada (só esmaece). Seleção nova do usuário fica verde.
      */
     private void refreshCellStyle(PositionCell cell) {
-        cell.button.getStyleClass().removeAll(
-                "original-selected", "original-removed", "manual-selected");
+        cell.button.getStyleClass().removeAll("original-selected", "original-removed", "manual-selected");
         if (cell.original) {
-            cell.button.getStyleClass().add(cell.button.isSelected()
-                    ? "original-selected" : "original-removed");
+            cell.button.getStyleClass().add(cell.button.isSelected() ? "original-selected" : "original-removed");
         } else if (cell.button.isSelected()) {
             cell.button.getStyleClass().add("manual-selected");
         }
@@ -928,9 +925,7 @@ public class MapCollectController implements Initializable {
         try {
             new LastVisitedPalletStore().updateAndSave(maps);
         } catch (IOException e) {
-            new Alert(Alert.AlertType.WARNING,
-                    "Mapa aplicado, mas não consegui salvar o último palete: "
-                            + e.getMessage(), ButtonType.OK).showAndWait();
+            new Alert(Alert.AlertType.WARNING, "Mapa aplicado, mas não consegui salvar o último palete: " + e.getMessage(), ButtonType.OK).showAndWait();
         }
 
         rebuildReservedCache();
@@ -1026,8 +1021,7 @@ public class MapCollectController implements Initializable {
         return new ParsedAddress(zone, street, level, module);
     }
 
-    private record ParsedAddress(int zone, int street, int level,
-                                 String module) {
+    private record ParsedAddress(int zone, int street, int level, String module) {
         String streetKey() {
             return zone + "|" + street;
         }
@@ -1114,8 +1108,7 @@ public class MapCollectController implements Initializable {
         searchMatches.clear();
         for (int i = 0; i < maps.size(); i++) {
             InterpretedOrder order = firstOrder(maps.get(i));
-            if (order != null && (code.equals(order.getEtiquetteCode())
-                    || code.equals(order.getProduct()))) {
+            if (order != null && (code.equals(order.getEtiquetteCode()) || code.equals(order.getProduct()))) {
                 searchMatches.add(i);
             }
         }
@@ -1138,11 +1131,11 @@ public class MapCollectController implements Initializable {
             lblSearchCount.setText("0/0");
             return;
         }
-        searchPosition = Math.floorMod(
-                searchPosition + direction, searchMatches.size());
+        searchPosition = Math.floorMod(searchPosition + direction, searchMatches.size());
+
         int index = searchMatches.get(searchPosition);
-        lblSearchCount.setText(
-                (searchPosition + 1) + "/" + searchMatches.size());
+
+        lblSearchCount.setText((searchPosition + 1) + "/" + searchMatches.size());
 
         liberarTodos();
         for (int i = 0; i < mapCollectNodeControllers.size(); i++) {

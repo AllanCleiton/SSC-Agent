@@ -173,16 +173,16 @@
    ========================================================= */
 
 .stock-position {
-    -fx-max-width: 195px;
-    -fx-min-height: 132px;
-    -fx-pref-height: 132px;
+    -fx-max-width: 88px;
+    -fx-min-height: 72px;
+    -fx-pref-height: 72px;
     -fx-alignment: CENTER_LEFT;
     -fx-background-color: #252B32;
     -fx-background-radius: 6px;
     -fx-border-color: #3B444F;
     -fx-border-radius: 6px;
     -fx-border-width: 1px;
-    -fx-padding: 7px;
+    -fx-padding: 5px;
     -fx-cursor: hand;
 }
 
@@ -270,7 +270,7 @@
    ========================================================= */
 
 .matrix-grid {
-    -fx-max-width: 603px;
+    -fx-max-width: 288px;
     -fx-alignment: CENTER;
 }
 
@@ -329,8 +329,8 @@
 }
 
 .stock-position .quantity-field {
-    -fx-pref-width: 72px;
-    -fx-max-width: 90px;
+    -fx-pref-width: 52px;
+    -fx-max-width: 60px;
     -fx-font-size: 12px;
     -fx-padding: 3px 5px;
 }
@@ -471,4 +471,11 @@
 
 .edit-bar .text-field {
     -fx-max-width: 180px;
+}
+
+
+.street-block {
+    -fx-border-color: transparent #3B444F transparent transparent;
+    -fx-border-width: 0 1px 0 0;
+    -fx-padding: 4px 12px 10px 0;
 }
