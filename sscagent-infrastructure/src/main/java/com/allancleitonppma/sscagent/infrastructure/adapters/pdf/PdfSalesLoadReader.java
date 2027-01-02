@@ -18,7 +18,8 @@ public class PdfSalesLoadReader implements SalesLoadReader {
     public SalesLoad read(Path file) throws IOException {
         PdfTextExtractor extractor = new PdfTextExtractor();
 
-        RomaneioParser parser = new RomaneioParser();
+        //RomaneioParser parser = new RomaneioParser();       Versão 1, do RomaneioParser.
+        RomaneioParserV2 parser = new RomaneioParserV2();   //Versão 2, do RomaneioParser.
 
         List<PdfTextElement> elements =
                 extractor.extract(file.toFile());
